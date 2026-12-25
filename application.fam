@@ -1,0 +1,14 @@
+App(
+    appid="claude_viewer",
+    name="Claude Viewer",
+    apptype=FlipperAppType.EXTERNAL,
+    entry_point="claude_viewer_app",
+    stack_size=2 * 1024,
+    sources=["claude_viewer.c", "usage.c"],
+    fap_category="Tools",
+    fap_version="1.0",
+    fap_author="tommfr38",
+    fap_weburl="https://github.com/tommfr38/claude-viewer",
+    fap_icon="claude_viewer.png",  # 10x10 1-bit PNG
+    fap_description="Your Claude plan limits and reset countdowns. Needs a free helper on your computer.",
+)

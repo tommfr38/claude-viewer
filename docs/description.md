@@ -1,0 +1,32 @@
+# Claude Viewer
+
+A small dashboard for your Claude plan limits: how much is used, and how long until each limit resets.
+
+**This app needs a free helper program on your computer.** The Flipper has no internet, so the helper reads your numbers and sends them over USB.
+
+## Features
+
+- 5-hour limit, weekly limit and, on some plans, a weekly limit for one model
+- Countdown to every reset, which goes on after you unplug
+- Usage credits spent this month, if you have them turned on
+- Buzzes twice when a limit reaches 80 %, and once when a limit starts over, while the app is open
+
+## What you need
+
+- A Claude plan such as Pro or Max
+- A computer with macOS, Linux or Windows, Python 3.9 or newer, and Claude Code, signed in to your plan
+- An SD card in the Flipper and a USB data cable
+
+## How to start
+
+- Get the helper from [github.com/tommfr38/claude-viewer](https://github.com/tommfr38/claude-viewer) and start it
+- Close qFlipper and Flipper Lab, because only one program can use the USB port
+- Plug in the Flipper and open Claude Viewer
+
+Press OK in the app to see these steps, and Back to leave.
+
+## Privacy
+
+The helper uses the Claude Code login you already have and never sees your password. Only the plan name, percentages, times and credits spent go to your Flipper. Nothing goes anywhere else.
+
+_Unofficial. Not made or endorsed by Anthropic. Claude is a trademark of Anthropic._

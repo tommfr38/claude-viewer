@@ -1,0 +1,567 @@
+#!/usr/bin/env python3
+"""Claude Viewer helper: sends your Claude plan limits to a Flipper Zero over USB.
+
+Start it, plug in the Flipper, and open Claude Viewer there. Works on macOS, Linux and
+Windows with Python 3.9 or newer, and needs Claude Code, signed in to a Claude plan.
+
+The numbers come from Claude Code's own /usage command, which costs no tokens. This script
+never sees your login. Only the plan name, percentages, times and credits spent go to the
+Flipper, and nothing goes anywhere else.
+
+Unofficial: not made or endorsed by Anthropic or Flipper Devices. MIT license.
+"""
+import argparse
+import atexit
+import errno
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from datetime import datetime
+
+try:
+    import fcntl
+    import select
+    import termios
+    import tty
+except ImportError:  # Windows
+    import msvcrt
+
+    termios = None
+
+VERSION = "1.0"
+EVERY_S = 300  # between updates
+RETRY_S = 60  # after Claude Code had a problem
+FOLDER = "/ext/apps_data/claude_viewer"
+APP = "/ext/apps/Tools/claude_viewer.fap"
+
+BUSY = (
+    "Another program is using the Flipper",
+    "Close qFlipper, Flipper Lab in the browser, or a second helper",
+)
+SILENT = ("The Flipper does not answer", "Unplug it, plug it in again, and unlock it")
+NO_CARD = ("The Flipper could not store the numbers", "Check that an SD card is in the Flipper")
+
+
+class Problem(Exception):
+    """What went wrong, and what the user can do about it."""
+
+    def __init__(self, text, hint=""):
+        super().__init__(text)
+        self.text, self.hint = text, hint
+
+
+# ---- Claude Code ----
+
+
+def money(amount, currency):
+    whole = currency in ("JPY", "KRW", "CLP", "VND")  # no cents
+    return f"{amount if whole else amount / 100:.{0 if whole else 2}f} {currency}"
+
+
+def parse_usage(output, plan):
+    """Takes Claude Code's stream-json output.
+
+    Returns [(name, percent, reset time or 0)] and the credits spent this month as
+    (cents, currency), or None if credits are off or not reported.
+    """
+    limits, spent = [], None
+    for line in output.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        report = event.get("usage_report") if isinstance(event, dict) else None
+        rates = (report or {}).get("rate_limits") or {}
+        extra = rates.get("extra_usage") or {}
+        used = extra.get("used_credits")
+        if used is not None and (extra.get("is_enabled") or used):
+            spent = used, extra.get("currency") or "USD"
+        for limit in rates.get("limits") or []:
+            name = {"session": "5-hour", "weekly_all": "Week"}.get(limit["kind"])
+            if limit["kind"] == "weekly_scoped" and plan != "pro":  # a weekly limit for one model
+                name = ((limit.get("scope") or {}).get("model") or {}).get("display_name")
+            if not name:
+                continue
+            resets = limit.get("resets_at")
+            resets = int(datetime.fromisoformat(resets).timestamp()) if resets else 0
+            limits.append((name.split()[0][:7], min(int(limit["percent"]), 100), resets))
+    if not limits:
+        raise Problem("Claude Code reported no plan limits", "Update it with: claude update")
+    return limits[:3], spent  # three fit on the Flipper's screen
+
+
+def claude(*args):
+    names = [shutil.which("claude")]
+    names += [os.path.expanduser(f"~/.local/bin/claude{end}") for end in ("", ".exe")]
+    path = next((name for name in names if name and os.path.exists(name)), None)
+    if not path:
+        raise Problem("Claude Code is not installed", "Get it at https://claude.com/claude-code")
+    try:
+        return subprocess.run(
+            [path, *args],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            stdin=subprocess.DEVNULL,
+            encoding="utf-8",
+            errors="replace",
+            timeout=60,
+        ).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        raise Problem("Claude Code gave no answer", "Check your internet connection")
+
+
+def settings_file():
+    """Turns hooks off for these calls. A file, because Windows mangles quotes in arguments."""
+    if not hasattr(settings_file, "path"):
+        fd, settings_file.path = tempfile.mkstemp(suffix=".json", prefix="claude-viewer-")
+        with os.fdopen(fd, "w") as file:
+            file.write('{"disableAllHooks": true}')
+        atexit.register(os.remove, settings_file.path)
+    return settings_file.path
+
+
+def read_usage():
+    """Returns the plan name, the limits and the credits spent."""
+    try:
+        status = json.loads(claude("auth", "status"))
+    except ValueError:
+        status = {}
+    if not status.get("loggedIn"):
+        raise Problem("Claude Code is not signed in", "Run: claude auth login")
+    plan = status.get("subscriptionType")
+    if not plan:
+        raise Problem(
+            "This Claude login has no plan limits",
+            "Sign in with a Claude plan such as Pro or Max: claude auth login",
+        )
+    output = claude(
+        "-p", "/usage", "--output-format", "stream-json", "--verbose", "--strict-mcp-config",
+        "--no-session-persistence", "--settings", settings_file(),
+    )  # fmt: skip
+    try:
+        return (plan, *parse_usage(output, plan))
+    except (KeyError, TypeError, ValueError, AttributeError):
+        raise Problem(
+            "Claude Code's answer has changed", "Look for a newer helper on the project page"
+        )
+
+
+# ---- Flipper ----
+
+
+class UnixPort:
+    """macOS and Linux, without extra packages."""
+
+    @staticmethod
+    def find():
+        mac, linux = "/dev/cu.usbmodemflip_*", "/dev/serial/by-id/*[Ff]lipper*"
+        return (glob.glob(mac) + glob.glob(linux) + [None])[0]
+
+    def __init__(self, name):
+        try:
+            self.fd = os.open(name, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+        except OSError as error:
+            if error.errno == errno.EACCES:
+                raise Problem(
+                    "No permission to use the USB port",
+                    "Run: sudo usermod -aG dialout $USER  (on Arch: uucp), then log in again",
+                )
+            if error.errno == errno.EBUSY:
+                raise Problem(*BUSY)
+            raise Problem(f"USB error: {error.strerror}", "Unplug the Flipper and plug it in again")
+        try:
+            fcntl.ioctl(self.fd, termios.TIOCEXCL)
+            tty.setraw(self.fd)
+        except (OSError, termios.error):
+            self.close()
+            raise Problem(*SILENT)
+
+    def read(self):
+        """What has arrived, after waiting up to 0.2 s for something."""
+        if not select.select([self.fd], [], [], 0.2)[0]:
+            return b""
+        try:
+            return os.read(self.fd, 4096)
+        except BlockingIOError:
+            return b""
+
+    def write(self, data):
+        os.write(self.fd, data)
+
+    def close(self):
+        os.close(self.fd)
+
+
+class SerialPort:
+    """Windows, with the pyserial package."""
+
+    @staticmethod
+    def find():
+        from serial.tools import list_ports
+
+        for port in list_ports.comports():
+            if "flip" in (port.serial_number or "").lower():
+                return port.device
+        return None
+
+    def __init__(self, name):
+        import serial
+
+        try:
+            self.port = serial.Serial(name, timeout=0.2, write_timeout=5)
+        except serial.SerialException:
+            raise Problem(*BUSY)
+
+    def read(self):
+        return self.port.read(self.port.in_waiting or 1)
+
+    def write(self, data):
+        self.port.write(data)
+
+    def close(self):
+        self.port.close()
+
+
+Port = UnixPort if termios else SerialPort
+
+
+class Flipper:
+    """The Flipper's command line. The port is only open while an update is sent."""
+
+    def __init__(self, name):
+        self.port = Port(name)
+        try:
+            self.wait_for(">: ")
+        except (Problem, OSError):
+            self.port.close()
+            raise
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.port.close()
+
+    def wait_for(self, end):
+        data, limit = b"", time.time() + 5
+        while not data.endswith(end.encode()):
+            if time.time() > limit:
+                raise Problem(*SILENT)
+            data += self.port.read()
+        return data.decode(errors="replace")
+
+    def command(self, text):
+        self.port.write(text.encode() + b"\r")
+        return self.wait_for(">: ")
+
+    def clock_offset(self):
+        """The Flipper's clock has no time zone. Returns what to add to a Unix time."""
+        m = re.search(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d", self.command("date"))
+        if not m:
+            raise Problem(*SILENT)
+        shown = datetime.strptime(m[0] + " +0000", "%Y-%m-%d %H:%M:%S %z").timestamp()
+        return round(shown - time.time())
+
+    def write(self, name, data):
+        """Writes next to the old file, then swaps, so the app never reads half a file."""
+        self.command("storage mkdir /ext/apps_data")
+        self.command(f"storage mkdir {FOLDER}")
+        self.command(f"storage remove {FOLDER}/new")
+        self.port.write(f"storage write_chunk {FOLDER}/new {len(data)}\r".encode())
+        try:
+            self.wait_for("Ready\r\n")
+        except Problem:
+            raise Problem(*NO_CARD)
+        self.port.write(data)
+        self.wait_for(">: ")
+        self.command(f"storage remove {FOLDER}/{name}")
+        self.command(f"storage rename {FOLDER}/new {FOLDER}/{name}")
+        if f"Size: {len(data)}" not in self.command(f"storage read {FOLDER}/{name}"):
+            raise Problem(*NO_CARD)
+
+    def has_app(self):
+        return "size:" in self.command(f"storage stat {APP}").lower()
+
+
+def make_file(plan, limits, spent, updated, offset):
+    lines = [f"plan {plan}", f"updated {updated + offset}"]
+    lines += [f"spent {money(*spent)}"] if spent else []
+    lines += [f"limit {name} {pct} {at + offset if at else 0}" for name, pct, at in limits]
+    return ("\n".join(lines) + "\nend\n").encode()
+
+
+def send(port, usage, fetched):
+    """Returns whether the app is installed on the Flipper."""
+    plan, limits, spent = usage
+    try:
+        with Flipper(port) as flipper:
+            data = make_file(plan, limits, spent, int(fetched), flipper.clock_offset())
+            flipper.write("usage.txt", data)
+            return flipper.has_app()
+    except OSError:
+        raise Problem("The USB connection was lost", "Plug the Flipper in again")
+
+
+# ---- Work in the background ----
+
+
+class Worker(threading.Thread):
+    """Fetches the numbers, and sends them whenever they are new or a Flipper is plugged in."""
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.wake = threading.Event()
+        self.stopping = False
+        self.sending = False
+        # What the screen shows.
+        self.usage = None
+        self.fetched = 0
+        self.fetching = False
+        self.next_fetch = 0
+        self.claude_problem = None
+        self.port = None
+        self.sent = 0
+        self.has_app = True
+        self.flipper_problem = None
+
+    def refresh(self):
+        self.next_fetch = 0
+        self.wake.set()
+
+    def fetch(self):
+        self.fetching = True
+        try:
+            self.usage = read_usage()
+            self.fetched = time.time()
+            self.claude_problem = None
+            self.sent = 0
+        except Problem as problem:
+            self.claude_problem = problem
+        self.next_fetch = time.time() + (RETRY_S if self.claude_problem else EVERY_S)
+        self.fetching = False
+
+    def step(self):
+        port = Port.find()
+        if port != self.port:
+            self.port, self.sent, self.flipper_problem = port, 0, None
+        # Without a Flipper, one look at Claude Code is enough.
+        if time.time() >= self.next_fetch and (port or not self.usage):
+            self.fetch()
+        if port and self.usage and not self.sent and not self.stopping:
+            self.sending = True
+            try:
+                self.has_app = send(port, self.usage, self.fetched)
+                self.sent, self.flipper_problem = time.time(), None
+            except Problem as problem:
+                self.flipper_problem = problem
+            self.sending = False
+
+    def run(self):
+        while not self.stopping:
+            self.step()
+            self.wake.wait(5 if self.flipper_problem else 1)
+            self.wake.clear()
+
+
+# ---- Screen ----
+
+COLORS = {"bold": 1, "dim": 2, "red": 31, "green": 32, "yellow": 33, "orange": "38;5;208"}
+
+
+def paint(text, color):
+    return f"\x1b[{COLORS[color]}m{text}\x1b[0m"
+
+
+def clip(line, width):
+    """Cuts a painted line to the width of the window."""
+    out = ""
+    for part in re.split(r"(\x1b\[[0-9;]*m)", line):
+        if part.startswith("\x1b"):
+            out += part
+        else:
+            out += part[:width]
+            width -= len(part[:width])
+    return out
+
+
+def duration(seconds):
+    minutes = int(seconds) // 60
+    days, hours = minutes // 1440, minutes // 60 % 24
+    if days:
+        return f"{days}d {hours}h"
+    return f"{hours}h {minutes % 60}m" if hours else f"{minutes}m" if minutes else "<1m"
+
+
+def limit_line(name, percent, resets, now, width):
+    if resets and now >= resets:
+        percent = 0
+    size = max(min(width - 48, 30), 8)
+    full = min((percent * size + 99) // 100, size)
+    color = "red" if percent >= 95 else "yellow" if percent >= 80 else "green"
+    bar = paint("█" * full, color) + paint("░" * (size - full), "dim")
+    when = "not started"
+    if resets:
+        clock = time.strftime("%H:%M" if resets - now < 86400 else "%a %H:%M", time.localtime(resets))
+        when = f"resets in {duration(resets - now)} ({clock})" if resets > now else "reset"
+    return f"  {name:<8} {bar} {percent:>3}%  {paint(when, 'dim')}"
+
+
+def screen(work, now, width):
+    """All lines of the live view."""
+    good, bad, wait = paint("✓", "green"), paint("✗", "red"), paint("…", "yellow")
+    lines = ["", "  " + paint("Claude Viewer", "orange") + paint(f"  helper {VERSION}", "dim"), ""]
+
+    def status(mark, name, text, hint=""):
+        lines.append(f"  {mark} {name:<12} {text}")
+        if hint:
+            lines.append(f"    {paint('→ ' + hint, 'yellow')}")
+
+    if work.claude_problem:
+        status(bad, "Claude Code", work.claude_problem.text, work.claude_problem.hint)
+    elif work.usage:
+        status(good, "Claude Code", f"{work.usage[0].capitalize()} plan")
+    else:
+        status(wait, "Claude Code", "reading your limits")
+
+    if not work.port:
+        status(wait, "Flipper", "not connected", "Plug it in with a USB data cable")
+    elif work.flipper_problem:
+        status(bad, "Flipper", work.flipper_problem.text, work.flipper_problem.hint)
+    elif work.sent and not work.has_app:
+        status(good, "Flipper", "connected", "Install the Claude Viewer app from Flipper Lab")
+    elif work.sent:
+        status(good, "Flipper", "up to date")
+    else:
+        status(wait, "Flipper", "connected" if not work.usage else "sending")
+
+    if work.usage:
+        _, limits, spent = work.usage
+        lines += [""] + [limit_line(*limit, now, width) for limit in limits]
+        if spent:
+            lines += ["", f"  {'Credits':<8} {money(*spent)} spent this month"]
+
+    lines.append("")
+    if work.fetching:
+        lines.append(paint("  Updating…", "dim"))
+    elif work.port or work.claude_problem:
+        left = max(int(work.next_fetch - now), 0)
+        lines.append(paint(f"  Next update in {left // 60}:{left % 60:02}", "dim"))
+    elif work.usage:
+        lines.append(paint(f"  Read at {time.strftime('%H:%M', time.localtime(work.fetched))}", "dim"))
+    lines.append(f"  {paint('r', 'bold')} update now   {paint('q', 'bold')} quit")
+    return [clip(line, width) for line in lines]
+
+
+def key(wait):
+    """The key pressed within this time, or an empty string."""
+    if termios:
+        if select.select([sys.stdin], [], [], wait)[0]:
+            return os.read(sys.stdin.fileno(), 1).decode(errors="replace").lower() or "q"
+        return ""
+    end = time.time() + wait
+    while time.time() < end:
+        if msvcrt.kbhit():
+            return msvcrt.getwch().lower()
+        time.sleep(0.05)
+    return ""
+
+
+def live():
+    work = Worker()
+    work.start()
+    old = None
+    if termios:
+        old = termios.tcgetattr(sys.stdin)
+        tty.setcbreak(sys.stdin)
+    else:
+        os.system("")  # makes older Windows consoles understand colors
+    sys.stdout.write("\x1b[?1049h\x1b[?25l")  # own screen, no cursor
+    try:
+        while work.is_alive():
+            size = shutil.get_terminal_size()
+            lines = screen(work, time.time(), size.columns)[: size.lines]
+            sys.stdout.write("\x1b[H" + "\x1b[K\n".join(lines) + "\x1b[J")
+            sys.stdout.flush()
+            pressed = key(0.25)
+            if pressed in ("q", "\x03"):
+                break
+            if pressed in ("r", "\r", "\n") and not work.fetching:
+                work.refresh()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        sys.stdout.write("\x1b[?25h\x1b[?1049l")
+        sys.stdout.flush()
+        if old:
+            termios.tcsetattr(sys.stdin, termios.TCSADRAIN, old)
+        work.stopping = True
+        if work.sending:
+            work.join(10)  # let the Flipper finish its file
+
+
+def plain(once):
+    """One line per update, for logs and scripts."""
+    while True:
+        problem = None
+        try:
+            usage = read_usage()
+            port = Port.find()
+            if not port:
+                raise Problem("No Flipper on USB", "Plug it in with a USB data cable")
+            send(port, usage, time.time())
+            parts = [f"{name} {percent}%" for name, percent, _ in usage[1]]
+            parts += [f"spent {money(*usage[2])}"] if usage[2] else []
+            text = "Sent: " + ", ".join(parts)
+        except Problem as error:
+            problem = error
+            text = error.text + (f". {error.hint}" if error.hint else "")
+        print(time.strftime("%H:%M"), text, flush=True)
+        if once:
+            return 1 if problem else 0
+        time.sleep(RETRY_S if problem else EVERY_S)
+
+
+def need_pyserial(ask):
+    """Windows has no simple way to talk to USB serial ports, so it needs one package."""
+    try:
+        import serial  # noqa: F401
+        return
+    except ImportError:
+        pass
+    print("This helper needs the free package pyserial to talk to the Flipper on Windows.")
+    if ask and input("Install it now? [Y/n] ").strip().lower() in ("", "y", "yes"):
+        if subprocess.call([sys.executable, "-m", "pip", "install", "pyserial"]) == 0:
+            return
+    sys.exit("Install it yourself with: py -m pip install pyserial")
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Sends your Claude plan limits to the Claude Viewer app on a Flipper Zero."
+    )
+    parser.add_argument("--once", action="store_true", help="send one update, then stop")
+    parser.add_argument("--plain", action="store_true", help="simple text output, for logs")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {VERSION}")
+    args = parser.parse_args()
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    terminal = sys.stdin.isatty() and sys.stdout.isatty()
+    if not termios:
+        need_pyserial(ask=terminal)
+    if args.once or args.plain or not terminal or os.environ.get("TERM") == "dumb":
+        return plain(args.once)
+    return live()
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        pass
