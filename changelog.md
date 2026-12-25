@@ -1,3 +1,6 @@
+v1.0.3 (helper only, the app is still 1.0):
+links to the newest helper when Claude Code's answer has changed
+
 v1.0.2 (helper only, the app is still 1.0):
 points to the install guide when the app is not on the Flipper
 

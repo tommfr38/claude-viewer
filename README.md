@@ -29,7 +29,7 @@ New to this? The [step-by-step guide](GUIDE.md) explains everything.
 The helper shows what it is doing, and what to do if something is missing:
 
 ```
-  Claude Viewer  helper 1.0.2
+  Claude Viewer  helper 1.0.3
 
   ✓ Claude Code  Max plan
   ✓ Flipper      up to date

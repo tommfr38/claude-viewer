@@ -36,13 +36,14 @@ except ImportError:  # Windows
 
     termios = None
 
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 EVERY_S = 300  # between updates
 RETRY_S = 60  # after Claude Code had a problem
 POLL_S = 3  # between looks for an update request from the Flipper
 FOLDER = "/ext/apps_data/claude_viewer"
 APP = "/ext/apps/Tools/claude_viewer.fap"
 GUIDE = "github.com/tommfr38/claude-viewer/blob/main/GUIDE.md"
+NEWEST = "github.com/tommfr38/claude-viewer/releases/latest"
 
 BUSY = (
     "Another program is using the Flipper",
@@ -159,9 +160,7 @@ def read_usage():
         login()  # Claude Code only notices an expired login when it uses it, as it just did
         raise
     except (KeyError, TypeError, ValueError, AttributeError):
-        raise Problem(
-            "Claude Code's answer has changed", "Look for a newer helper on the project page"
-        )
+        raise Problem("Claude Code's answer has changed", f"Get the newest helper: {NEWEST}")
 
 
 # ---- Flipper ----

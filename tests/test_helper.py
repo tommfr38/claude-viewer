@@ -128,6 +128,17 @@ assert "auth login" in problem_without_limits(True, False).hint
 assert "claude update" in problem_without_limits(True, True).hint
 
 
+# If Claude Code's answer changes, the message links to the newest helper, and is not cut off.
+status = json.dumps({"loggedIn": True, "subscriptionType": "max"})
+helper.claude = lambda *args: status if args[0] == "auth" else output({"new": "format"})
+try:
+    helper.read_usage()
+    raise AssertionError("expected a Problem")
+except Problem as problem:
+    assert "has changed" in problem.text
+    assert "github.com/tommfr38/claude-viewer/releases/latest" in view(claude_problem=problem)
+
+
 # The advice names the Python that runs the helper: "py" alone may start a different one.
 def pyserial_advice(python):
     real = sys.executable, sys.modules.get("serial")
