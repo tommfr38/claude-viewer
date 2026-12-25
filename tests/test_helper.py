@@ -53,6 +53,28 @@ assert b"\nspent 7.00 EUR\n" in make_file("max", both, (700, "EUR"), 50, 0)
 assert [duration(s) for s in (5, 60, 16200, 594000)] == ["<1m", "1m", "4h 30m", "6d 21h"]
 
 
+# The countdown must equal the reset time minus the time on a clock, during the whole minute.
+for second in (0, 1, 30, 59):
+    assert "resets in 4h 0m" in helper.limit_line("5-hour", 4, 14400, second, 80)
+assert "resets in 3h 59m" in helper.limit_line("5-hour", 4, 14400, 60, 80)
+
+
+# The clock offset must be right wherever in a second the measurement starts.
+class FakeFlipper(helper.Flipper):
+    def __init__(self, ahead):
+        self.ahead = ahead
+
+    def command(self, _):
+        helper.time.sleep(0.005)
+        return helper.time.strftime(
+            "%Y-%m-%d %H:%M:%S", helper.time.gmtime(helper.time.time() + self.ahead)
+        )
+
+
+for ahead in (3599.2, 3600.2, -7200):
+    assert FakeFlipper(ahead).clock_offset() == round(ahead)
+
+
 # The live view, in every state a user can meet.
 def view(width=80, **state):
     work = Worker()
@@ -76,6 +98,17 @@ view(width=20, usage=usage, port="x", sent=1)
 assert clip("\x1b[1mabc\x1b[0mdef", 4) == "\x1b[1mabc\x1b[0md"
 
 
+# Logins without a paid plan get told so, before anything else is asked.
+for plan in (None, "free"):
+    status = helper.json.dumps({"loggedIn": True, "subscriptionType": plan})
+    helper.claude = lambda *args: status if args[0] == "auth" else 1 / 0
+    try:
+        helper.read_usage()
+        assert False
+    except Problem as problem:
+        assert "paid" in problem.text and "free plan" in problem.hint
+
+
 # The worker: sends new numbers once, again after replugging, and keeps trying after a problem.
 sent, port = [], ["x"]
 helper.Port.find = staticmethod(lambda: port[0])
@@ -89,6 +122,8 @@ def fake_send(*args):
     return True
 
 
+asked = []
+helper.requested = lambda _: bool(asked and asked.pop())
 helper.send = fake_send
 work = Worker()
 work.step()
@@ -105,4 +140,10 @@ assert len(sent) == 2 and not work.flipper_problem
 work.refresh()
 work.step()
 assert len(sent) == 3
+asked.append(True)  # Up was held on the Flipper
+work.next_poll = 0
+work.step()
+work.next_poll = 0
+work.step()
+assert len(sent) == 4
 print("ok")

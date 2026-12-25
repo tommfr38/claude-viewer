@@ -8,7 +8,7 @@ sends the numbers over USB, because the Flipper has no internet.
 
 ## You need
 
-- A Claude plan such as Pro or Max
+- A paid Claude plan: Pro or higher. The free plan does not work.
 - [Claude Code](https://claude.com/claude-code), signed in to that plan (`claude auth login`)
 - Python 3.9 or newer
 - An SD card in the Flipper and a USB **data** cable
@@ -16,7 +16,7 @@ sends the numbers over USB, because the Flipper has no internet.
 ## Start
 
 1. Install **Claude Viewer** on the Flipper.
-2. Download [helper.py](https://github.com/tommfr38/claude-viewer/raw/main/helper.py).
+2. Download [helper.py](https://github.com/tommfr38/claude-viewer/releases/latest/download/helper.py).
 3. Close qFlipper and Flipper Lab. Only one program can use the USB port.
 4. Start the helper in the folder with the download:
    - macOS and Linux: `python3 helper.py`
@@ -45,6 +45,7 @@ It sends new numbers every 5 minutes, and at once when you plug the Flipper in.
 
 ## On the Flipper
 
+- Hold **Up** for 3 seconds to update now. The helper must be running.
 - **OK** shows how to get the helper. **Back** closes the page or the app.
 - The countdowns go on after you unplug. The top right corner then also shows how old the
   numbers are.

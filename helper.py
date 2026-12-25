@@ -2,7 +2,8 @@
 """Claude Viewer helper: sends your Claude plan limits to a Flipper Zero over USB.
 
 Start it, plug in the Flipper, and open Claude Viewer there. Works on macOS, Linux and
-Windows with Python 3.9 or newer, and needs Claude Code, signed in to a Claude plan.
+Windows with Python 3.9 or newer, and needs Claude Code, signed in to a paid Claude plan
+(Pro or higher).
 
 The numbers come from Claude Code's own /usage command, which costs no tokens. This script
 never sees your login. Only the plan name, percentages, times and credits spent go to the
@@ -38,6 +39,7 @@ except ImportError:  # Windows
 VERSION = "1.0"
 EVERY_S = 300  # between updates
 RETRY_S = 60  # after Claude Code had a problem
+POLL_S = 3  # between looks for an update request from the Flipper
 FOLDER = "/ext/apps_data/claude_viewer"
 APP = "/ext/apps/Tools/claude_viewer.fap"
 
@@ -136,10 +138,10 @@ def read_usage():
     if not status.get("loggedIn"):
         raise Problem("Claude Code is not signed in", "Run: claude auth login")
     plan = status.get("subscriptionType")
-    if not plan:
+    if plan in (None, "", "free"):
         raise Problem(
-            "This Claude login has no plan limits",
-            "Sign in with a Claude plan such as Pro or Max: claude auth login",
+            "This needs a paid Claude plan",
+            "The free plan does not work. Sign in with Pro or higher: claude auth login",
         )
     output = claude(
         "-p", "/usage", "--output-format", "stream-json", "--verbose", "--strict-mcp-config",
@@ -261,13 +263,23 @@ class Flipper:
         self.port.write(text.encode() + b"\r")
         return self.wait_for(">: ")
 
-    def clock_offset(self):
-        """The Flipper's clock has no time zone. Returns what to add to a Unix time."""
+    def clock(self):
         m = re.search(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d", self.command("date"))
         if not m:
             raise Problem(*SILENT)
-        shown = datetime.strptime(m[0] + " +0000", "%Y-%m-%d %H:%M:%S %z").timestamp()
-        return round(shown - time.time())
+        return datetime.strptime(m[0] + " +0000", "%Y-%m-%d %H:%M:%S %z").timestamp()
+
+    def clock_offset(self):
+        """The Flipper's clock has no time zone. Returns what to add to a Unix time.
+
+        It only shows whole seconds, so this waits for the moment when the second changes.
+        """
+        first, limit = self.clock(), time.time() + 3
+        while time.time() < limit:
+            shown = self.clock()
+            if shown != first:
+                return round(shown - time.time())
+        raise Problem(*SILENT)
 
     def write(self, name, data):
         """Writes next to the old file, then swaps, so the app never reads half a file."""
@@ -285,6 +297,10 @@ class Flipper:
         self.command(f"storage rename {FOLDER}/new {FOLDER}/{name}")
         if f"Size: {len(data)}" not in self.command(f"storage read {FOLDER}/{name}"):
             raise Problem(*NO_CARD)
+
+    def take_request(self):
+        """Whether Up was held in the app. Removing the file also tells whether it was there."""
+        return "error" not in self.command(f"storage remove {FOLDER}/refresh").lower()
 
     def has_app(self):
         return "size:" in self.command(f"storage stat {APP}").lower()
@@ -309,6 +325,15 @@ def send(port, usage, fetched):
         raise Problem("The USB connection was lost", "Plug the Flipper in again")
 
 
+def requested(port):
+    """Whether the user asked for an update on the Flipper."""
+    try:
+        with Flipper(port) as flipper:
+            return flipper.take_request()
+    except (Problem, OSError):  # busy or just unplugged: the next look may work
+        return False
+
+
 # ---- Work in the background ----
 
 
@@ -325,6 +350,7 @@ class Worker(threading.Thread):
         self.fetched = 0
         self.fetching = False
         self.next_fetch = 0
+        self.next_poll = 0
         self.claude_problem = None
         self.port = None
         self.sent = 0
@@ -351,6 +377,10 @@ class Worker(threading.Thread):
         port = Port.find()
         if port != self.port:
             self.port, self.sent, self.flipper_problem = port, 0, None
+        if port and self.sent and time.time() >= self.next_poll:
+            if requested(port):
+                self.next_fetch = 0
+            self.next_poll = time.time() + POLL_S
         # Without a Flipper, one look at Claude Code is enough.
         if time.time() >= self.next_fetch and (port or not self.usage):
             self.fetch()
@@ -409,7 +439,7 @@ def limit_line(name, percent, resets, now, width):
     when = "not started"
     if resets:
         clock = time.strftime("%H:%M" if resets - now < 86400 else "%a %H:%M", time.localtime(resets))
-        when = f"resets in {duration(resets - now)} ({clock})" if resets > now else "reset"
+        when = f"resets in {duration(resets - now + 59)} ({clock})" if resets > now else "reset"
     return f"  {name:<8} {bar} {percent:>3}%  {paint(when, 'dim')}"
 
 
@@ -525,7 +555,12 @@ def plain(once):
         print(time.strftime("%H:%M"), text, flush=True)
         if once:
             return 1 if problem else 0
-        time.sleep(RETRY_S if problem else EVERY_S)
+        end = time.time() + (RETRY_S if problem else EVERY_S)
+        while time.time() < end:
+            time.sleep(POLL_S)
+            port = Port.find()
+            if port and requested(port):
+                break
 
 
 def need_pyserial(ask):
