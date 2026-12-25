@@ -91,7 +91,7 @@ ready = view(usage=usage, port="x", sent=1, next_fetch=1272)
 assert "Max plan" in ready and "up to date" in ready and "Next update in 4:32" in ready
 assert "100%  resets in 4h 30m" in ready and "not started" in ready and "0%  reset" in ready
 assert "7.00 EUR spent" in ready
-assert "Flipper Lab" in view(usage=usage, port="x", sent=1, has_app=False)
+assert helper.GUIDE in view(usage=usage, port="x", sent=1, has_app=False)  # not cut off
 assert "Close qFlipper" in view(usage=usage, port="x", flipper_problem=Problem(*helper.BUSY))
 assert "auth login" in view(claude_problem=Problem("Not signed in", "Run: claude auth login"))
 view(width=20, usage=usage, port="x", sent=1)

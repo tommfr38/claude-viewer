@@ -1,3 +1,6 @@
+v1.0.2 (helper only, the app is still 1.0):
+points to the install guide when the app is not on the Flipper
+
 v1.0.1 (helper only, the app is still 1.0):
 says at once when the Claude login has expired
 names the right Python when pyserial has to be installed by hand

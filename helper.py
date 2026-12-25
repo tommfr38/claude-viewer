@@ -36,12 +36,13 @@ except ImportError:  # Windows
 
     termios = None
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 EVERY_S = 300  # between updates
 RETRY_S = 60  # after Claude Code had a problem
 POLL_S = 3  # between looks for an update request from the Flipper
 FOLDER = "/ext/apps_data/claude_viewer"
 APP = "/ext/apps/Tools/claude_viewer.fap"
+GUIDE = "github.com/tommfr38/claude-viewer/blob/main/GUIDE.md"
 
 BUSY = (
     "Another program is using the Flipper",
@@ -473,7 +474,7 @@ def screen(work, now, width):
     elif work.flipper_problem:
         status(bad, "Flipper", work.flipper_problem.text, work.flipper_problem.hint)
     elif work.sent and not work.has_app:
-        status(good, "Flipper", "connected", "Install the Claude Viewer app from Flipper Lab")
+        status(good, "Flipper", "connected", f"Install the app: {GUIDE}")
     elif work.sent:
         status(good, "Flipper", "up to date")
     else:

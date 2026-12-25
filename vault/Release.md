@@ -35,12 +35,19 @@ The release notes start with:
 >
 > The app on the Flipper has not changed.
 
+## v1.0.2
+
+Published on 2026-12-25, while the repo was private. Only the helper changed. `claude_viewer.fap` is the same file as in v1.0.1.
+
+- When the app is not on the Flipper, the helper now points to `GUIDE.md`. Before, it named Flipper Lab, where the app is not available.
+
 ## Going public
 
 The README and the app send people to the GitHub page. While the repo is private, they get a 404.
 
 - [x] Finish [[Testing]]
-- [x] Release v1.0.1
+- [x] Release v1.0.2
+- [ ] Follow the qFlipper steps in `GUIDE.md` once, to check them
 - [x] Decide whether this vault should be public: yes, it is in the repo
 - [ ] Make the repo public
 - [ ] Open the download link in a private browser window to check that it works

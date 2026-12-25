@@ -64,3 +64,4 @@ Good to know: `py helper.py` follows the first line of the script (`python3`), s
 |---|---|---|---|---|
 | 2026-12-25 | Windows, but not specific to it | With an expired Claude login, the first try gave the wrong advice | Claude Code reported no plan limits. Update it with: claude update | In 1.0.1. Tested with a simulated login only |
 | 2026-12-25 | Windows | The advice for installing pyserial by hand could mean a different Python than the helper's | Install it yourself with: py -m pip install pyserial | In 1.0.1 |
+| 2026-12-25 | All | Without the app on the Flipper, the helper named a place where the app is not available | Install the Claude Viewer app from Flipper Lab | In 1.0.2 |

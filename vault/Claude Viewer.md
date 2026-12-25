@@ -14,7 +14,7 @@ A Flipper Zero app that shows Claude plan limits, reset countdowns and the credi
 
 | Item | Status |
 |---|---|
-| Version | Helper 1.0.1, app 1.0 |
+| Version | Helper 1.0.2, app 1.0 |
 | macOS | Tested, according to the release notes |
 | Linux | Tested, works |
 | Windows | Tested, works |
@@ -25,7 +25,7 @@ A Flipper Zero app that shows Claude plan limits, reset countdowns and the credi
 - [x] Decide whether the buzzes are strong enough: yes
 - [x] Confirm the hands-on checks on Linux
 - [x] Test on Windows
-- [x] Release 1.0.1, see [[Release]]
+- [x] Release 1.0.2, see [[Release]]
 - [ ] Make the repo public
 
 ## Links
