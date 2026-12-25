@@ -10,22 +10,25 @@
 #include <notification/notification_messages.h>
 #include <storage/storage.h>
 
-#define USAGE_FILE   APP_DATA_PATH("usage.txt")
-#define REQUEST_FILE APP_DATA_PATH("refresh") /* asks the helper for an update */
-#define HOLD_MS      3000
-#define ANSWER_MS    20000
-#define MESSAGE_MS   2500
-#define READ_EVERY   3 /* seconds */
-#define WARN_PERCENT 80
-#define SITE         "github.com/tommfr38/"
-#define PROJECT      "claude-viewer"
+#define USAGE_FILE     APP_DATA_PATH("usage.txt")
+#define REQUEST_FILE   APP_DATA_PATH("refresh") /* asks the helper for an update */
+#define NEVER_DIM_FILE APP_DATA_PATH("never_dim") /* exists while never dim is on */
+#define HOLD_MS        3000
+#define ANSWER_MS      20000
+#define MESSAGE_MS     2500
+#define READ_EVERY     3 /* seconds */
+#define WARN_PERCENT   80
+#define SITE           "github.com/tommfr38/"
+#define PROJECT        "claude-viewer"
 
 typedef enum {
     PopupNone,
     PopupHold,
     PopupAsking,
-    PopupUpdated,
+    PopupUpdated, /* this one and all below go away by themselves */
     PopupNoAnswer,
+    PopupNeverDimOn,
+    PopupNeverDimOff,
 } Popup;
 
 typedef struct {
@@ -104,13 +107,15 @@ static void draw_popup(Canvas* canvas, Popup popup, uint32_t held) {
         [PopupAsking] = {"Updating...", NULL},
         [PopupUpdated] = {"Updated.", NULL},
         [PopupNoAnswer] = {"No answer.", "Is the helper running?"},
+        [PopupNeverDimOn] = {"Never dim: on", NULL},
+        [PopupNeverDimOff] = {"Never dim: off", NULL},
     };
     canvas_set_color(canvas, ColorWhite);
     canvas_draw_box(canvas, 2, 17, 124, 30);
     canvas_set_color(canvas, ColorBlack);
     canvas_draw_rframe(canvas, 3, 18, 122, 28, 3);
     canvas_set_font(canvas, FontSecondary);
-    const bool one_line = popup == PopupAsking || popup == PopupUpdated;
+    const bool one_line = popup != PopupHold && !lines[popup][1];
     draw_centered(canvas, one_line ? 35 : 30, lines[popup][0]);
     if(lines[popup][1]) draw_centered(canvas, 41, lines[popup][1]);
     if(popup == PopupHold) {
@@ -152,9 +157,9 @@ static bool read_file(Storage* storage, Usage* usage) {
     return usage_parse(usage, text);
 }
 
-static bool request_update(Storage* storage) {
+static bool create_file(Storage* storage, const char* path) {
     File* file = storage_file_alloc(storage);
-    const bool ok = storage_file_open(file, REQUEST_FILE, FSAM_WRITE, FSOM_CREATE_ALWAYS);
+    const bool ok = storage_file_open(file, path, FSAM_WRITE, FSOM_CREATE_ALWAYS);
     storage_file_close(file);
     storage_file_free(file);
     return ok;
@@ -181,6 +186,8 @@ int32_t claude_viewer_app(void* arg) {
     Storage* storage = furi_record_open(RECORD_STORAGE);
     NotificationApp* notifications = furi_record_open(RECORD_NOTIFICATION);
     read_file(storage, &app->usage);
+    bool never_dim = storage_file_exists(storage, NEVER_DIM_FILE);
+    if(never_dim) notification_message(notifications, &sequence_display_backlight_enforce_on);
 
     ViewPort* view_port = view_port_alloc();
     view_port_draw_callback_set(view_port, draw_callback, app);
@@ -215,15 +222,28 @@ int32_t claude_viewer_app(void* arg) {
                 popup = PopupHold;
             else if(input.type == InputTypeRelease && popup == PopupHold)
                 popup = PopupNone;
+        } else if(
+            pressed && input.key == InputKeyDown && input.type == InputTypeShort &&
+            popup != PopupHold && popup != PopupAsking) {
+            never_dim = !never_dim;
+            if(never_dim)
+                create_file(storage, NEVER_DIM_FILE);
+            else
+                storage_simply_remove(storage, NEVER_DIM_FILE);
+            notification_message(
+                notifications,
+                never_dim ? &sequence_display_backlight_enforce_on :
+                            &sequence_display_backlight_enforce_auto);
+            popup = never_dim ? PopupNeverDimOn : PopupNeverDimOff;
         } else if(popup == PopupHold && waited >= HOLD_MS) {
             before = app->usage.updated;
-            popup = request_update(storage) ? PopupAsking : PopupNoAnswer;
+            popup = create_file(storage, REQUEST_FILE) ? PopupAsking : PopupNoAnswer;
         } else if(popup == PopupAsking && app->usage.updated != before) {
             popup = PopupUpdated;
         } else if(popup == PopupAsking && waited >= ANSWER_MS) {
             storage_simply_remove(storage, REQUEST_FILE);
             popup = PopupNoAnswer;
-        } else if((popup == PopupUpdated || popup == PopupNoAnswer) && waited >= MESSAGE_MS) {
+        } else if(popup >= PopupUpdated && waited >= MESSAGE_MS) {
             popup = PopupNone;
         }
         if(popup != app->popup || popup == PopupHold) {
@@ -252,6 +272,7 @@ int32_t claude_viewer_app(void* arg) {
     gui_remove_view_port(gui, view_port);
     view_port_free(view_port);
     furi_record_close(RECORD_GUI);
+    if(never_dim) notification_message(notifications, &sequence_display_backlight_enforce_auto);
     furi_record_close(RECORD_NOTIFICATION);
     furi_record_close(RECORD_STORAGE);
     furi_mutex_free(app->lock);

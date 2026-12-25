@@ -1,3 +1,6 @@
+v1.1:
+never dim: press Down to keep the screen lit while the app is open
+
 v1.0.3 (helper only, the app is still 1.0):
 links to the newest helper when Claude Code's answer has changed
 

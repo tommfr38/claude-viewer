@@ -49,6 +49,8 @@ It sends new numbers every 5 minutes, and at once when you plug the Flipper in.
 ## On the Flipper
 
 - Hold **Up** for 3 seconds to update now. The helper must be running.
+- Press **Down** to turn **never dim** on or off. When on, the screen stays lit while the app is
+  open, which uses more battery when unplugged. The app remembers your choice.
 - **OK** shows how to get the helper. **Back** closes the page or the app.
 - The countdowns go on after you unplug. The top right corner then also shows how old the
   numbers are.
