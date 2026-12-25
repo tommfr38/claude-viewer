@@ -36,7 +36,7 @@ except ImportError:  # Windows
 
     termios = None
 
-VERSION = "1.0"
+VERSION = "1.0.1"
 EVERY_S = 300  # between updates
 RETRY_S = 60  # after Claude Code had a problem
 POLL_S = 3  # between looks for an update request from the Flipper
@@ -129,15 +129,20 @@ def settings_file():
     return settings_file.path
 
 
-def read_usage():
-    """Returns the plan name, the limits and the credits spent."""
+def login():
+    """Returns Claude Code's login status, or raises a Problem if it is not signed in."""
     try:
         status = json.loads(claude("auth", "status"))
     except ValueError:
         status = {}
     if not status.get("loggedIn"):
         raise Problem("Claude Code is not signed in", "Run: claude auth login")
-    plan = status.get("subscriptionType")
+    return status
+
+
+def read_usage():
+    """Returns the plan name, the limits and the credits spent."""
+    plan = login().get("subscriptionType")
     if plan in (None, "", "free"):
         raise Problem(
             "This needs a paid Claude plan",
@@ -149,6 +154,9 @@ def read_usage():
     )  # fmt: skip
     try:
         return (plan, *parse_usage(output, plan))
+    except Problem:
+        login()  # Claude Code only notices an expired login when it uses it, as it just did
+        raise
     except (KeyError, TypeError, ValueError, AttributeError):
         raise Problem(
             "Claude Code's answer has changed", "Look for a newer helper on the project page"
@@ -574,7 +582,9 @@ def need_pyserial(ask):
     if ask and input("Install it now? [Y/n] ").strip().lower() in ("", "y", "yes"):
         if subprocess.call([sys.executable, "-m", "pip", "install", "pyserial"]) == 0:
             return
-    sys.exit("Install it yourself with: py -m pip install pyserial")
+    # Not "py": it may start a different Python than the one running this script.
+    python = f'& "{sys.executable}"' if " " in sys.executable else sys.executable  # PowerShell
+    sys.exit(f"Install it yourself with: {python} -m pip install pyserial")
 
 
 def main():

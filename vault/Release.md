@@ -8,35 +8,39 @@ Back to [[Claude Viewer]]
 - Contains `helper.py`, which was identical to the one in the repo when checked that day
 - The app itself (`.fap`) is not attached to the release
 
-The notes currently say:
+The notes say that it is tested on macOS and Linux, but not on Windows.
 
-> Tested on MacOS
-> NOT tested on Linux, Windows
+## v1.0.1
 
-## Wording to use after testing
+Published on 2026-12-25, while the repo was private.
 
-After the Linux checks:
+Only the helper changed, so the app stays at 1.0. Flipper's app catalog only takes versions in the form `major.minor`, so 1.0.1 would not work for the app anyway. If the app changes, its next version is 1.1.
 
-> Tested on macOS and Linux (Arch)
-> NOT tested on Windows
+- [x] Update `VERSION` in `helper.py`
+- [x] Update the version in the README example
+- [x] Add the changes to `changelog.md`
+- [x] Write `GUIDE.md`, the install guide for users
+- [x] Commit and push
+- [x] Publish release `v1.0.1` as the latest release
+- [x] Attach `helper.py` and `claude_viewer.fap`. Keep these names, because the README and `GUIDE.md` link to them
 
-After the Windows checks:
+The app is not in Flipper's app catalog, so the `.fap` in the release is the only easy way to get it. Build a new one when a firmware update needs it.
+
+The release notes start with:
 
 > Tested on macOS, Linux (Arch) and Windows
-
-If no code changes, editing the v1.0 notes is enough. If the code changes, make a new version:
-
-- [ ] Update `VERSION` in `helper.py`
-- [ ] Update `fap_version` in `application.fam`
-- [ ] Add the changes to `changelog.md`
-- [ ] Attach the new `helper.py` to the release under the same name, because the README links to it
+>
+> - Says at once when your Claude login has expired
+> - Names the right Python when pyserial has to be installed by hand
+>
+> The app on the Flipper has not changed.
 
 ## Going public
 
 The README and the app send people to the GitHub page. While the repo is private, they get a 404.
 
-- [ ] Finish [[Testing]]
-- [ ] Update the release notes
+- [x] Finish [[Testing]]
+- [x] Release v1.0.1
 - [x] Decide whether this vault should be public: yes, it is in the repo
 - [ ] Make the repo public
 - [ ] Open the download link in a private browser window to check that it works

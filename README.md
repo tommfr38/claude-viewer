@@ -15,7 +15,10 @@ sends the numbers over USB, because the Flipper has no internet.
 
 ## Start
 
-1. Install **Claude Viewer** on the Flipper.
+New to this? The [step-by-step guide](GUIDE.md) explains everything.
+
+1. Put [claude_viewer.fap](https://github.com/tommfr38/claude-viewer/releases/latest/download/claude_viewer.fap)
+   on the Flipper, in **SD Card > apps > Tools**.
 2. Download [helper.py](https://github.com/tommfr38/claude-viewer/releases/latest/download/helper.py).
 3. Close qFlipper and Flipper Lab. Only one program can use the USB port.
 4. Start the helper in the folder with the download:
@@ -26,7 +29,7 @@ sends the numbers over USB, because the Flipper has no internet.
 The helper shows what it is doing, and what to do if something is missing:
 
 ```
-  Claude Viewer  helper 1.0
+  Claude Viewer  helper 1.0.1
 
   ✓ Claude Code  Max plan
   ✓ Flipper      up to date

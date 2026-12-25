@@ -109,6 +109,45 @@ for plan in (None, "free"):
         assert "paid" in problem.text and "free plan" in problem.hint
 
 
+# An expired login still counts as signed in until Claude Code tries to use it.
+def problem_without_limits(*logins):
+    logins = list(logins)
+    helper.claude = lambda *args: (
+        json.dumps({"loggedIn": logins.pop(0), "subscriptionType": "max"})
+        if args[0] == "auth"
+        else output()
+    )
+    try:
+        helper.read_usage()
+    except Problem as problem:
+        return problem
+    raise AssertionError("expected a Problem")
+
+
+assert "auth login" in problem_without_limits(True, False).hint
+assert "claude update" in problem_without_limits(True, True).hint
+
+
+# The advice names the Python that runs the helper: "py" alone may start a different one.
+def pyserial_advice(python):
+    real = sys.executable, sys.modules.get("serial")
+    sys.executable, sys.modules["serial"] = python, None  # None makes the import fail
+    try:
+        helper.need_pyserial(ask=False)
+    except SystemExit as stop:
+        return str(stop)
+    finally:
+        sys.executable = real[0]
+        del sys.modules["serial"]
+        if real[1]:
+            sys.modules["serial"] = real[1]
+    raise AssertionError("expected an exit")
+
+
+assert pyserial_advice(r"C:\Py\python.exe").endswith(r": C:\Py\python.exe -m pip install pyserial")
+assert r'& "C:\My Py\python.exe" -m pip' in pyserial_advice(r"C:\My Py\python.exe")
+
+
 # The worker: sends new numbers once, again after replugging, and keeps trying after a problem.
 sent, port = [], ["x"]
 helper.Port.find = staticmethod(lambda: port[0])

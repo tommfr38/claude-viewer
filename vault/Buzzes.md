@@ -31,4 +31,6 @@ Made-up numbers were sent while the app was open:
 All three were sent, and the real numbers were put back afterwards.
 
 - [x] Both buzzes were felt
-- [ ] They are strong enough
+- [x] They are strong enough
+
+The test was repeated from Windows the same day: 50, 85, 0, 85, 0 %. All four buzzes were felt, and they were strong enough.

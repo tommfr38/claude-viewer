@@ -26,29 +26,41 @@ Checked by hand, reported as working:
 - [x] Plugging in again sends an update at once
 - [x] Both buzzes can be felt, see [[Buzzes]]
 
-## Windows
+## Windows, 2026-12-25
+
+On Windows 11 with Python 3.14, Claude Code 2.1.302 and qFlipper 1.3.3.
 
 Prepare:
 
-- [ ] Quit the helper on Linux with `q`
-- [ ] Install Python 3.9 or newer
-- [ ] Install Claude Code and run `claude auth login`
-- [ ] Copy `helper.py` over. While the repo is private, the download needs a browser signed in to GitHub
-- [ ] Close qFlipper and Flipper Lab
-- [ ] Plug in the Flipper. The app is already on its SD card
+- [x] Quit the helper on Linux with `q`
+- [x] Install Python 3.9 or newer
+- [x] Install Claude Code and run `claude auth login`
+- [x] Copy `helper.py` over. While the repo is private, the download needs a browser signed in to GitHub
+- [x] Close qFlipper and Flipper Lab
+- [x] Plug in the Flipper. The app is already on its SD card
 
 Test:
 
-- [ ] `py helper.py` starts and offers to install pyserial
-- [ ] The Flipper is found
-- [ ] The live screen looks right, with colours and bars
-- [ ] `r` updates and `q` quits
-- [ ] Holding **Up** on the Flipper updates
-- [ ] Unplugging and plugging in again works without a restart
-- [ ] With qFlipper open, the helper says that another program is using the Flipper
+- [x] `py helper.py` starts and offers to install pyserial
+- [x] The Flipper is found
+- [x] The live screen looks right, with colours and bars
+- [x] `r` updates and `q` quits
+- [x] Holding **Up** on the Flipper updates
+- [x] Unplugging and plugging in again works without a restart
+- [x] With qFlipper open, the helper says that another program is using the Flipper
+
+Also confirmed:
+
+- [x] Helper tests pass
+- [x] `usage.c` tests pass, built with Visual Studio 2022 and its address sanitizer
+- [x] `helper.py --once --plain` sends an update, and the file on the Flipper has the same numbers
+- [x] Both buzzes can be felt, see [[Buzzes]]
+
+Good to know: `py helper.py` follows the first line of the script (`python3`), so it can run on a different Python than plain `py`.
 
 ## Problems found
 
 | Date | System | What happened | Exact message | Fixed |
 |---|---|---|---|---|
-| | | | | |
+| 2026-12-25 | Windows, but not specific to it | With an expired Claude login, the first try gave the wrong advice | Claude Code reported no plan limits. Update it with: claude update | In 1.0.1. Tested with a simulated login only |
+| 2026-12-25 | Windows | The advice for installing pyserial by hand could mean a different Python than the helper's | Install it yourself with: py -m pip install pyserial | In 1.0.1 |
