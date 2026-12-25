@@ -50,11 +50,11 @@ Published on 2026-12-25, while the repo was private. Only the helper changed. `c
 
 ## Going public
 
-The README and the app send people to the GitHub page. While the repo is private, they get a 404.
+The repo is public since 2026-12-25. The README and the app send people to the GitHub page.
 
 - [x] Finish [[Testing]]
 - [x] Release v1.0.3
 - [ ] Follow the qFlipper steps in `GUIDE.md` once, to check them
 - [x] Decide whether this vault should be public: yes, it is in the repo
-- [ ] Make the repo public
-- [ ] Open the download link in a private browser window to check that it works
+- [x] Make the repo public
+- [x] Check the download links while signed out: both files download and match the tested ones

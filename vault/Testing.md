@@ -35,7 +35,7 @@ Prepare:
 - [x] Quit the helper on Linux with `q`
 - [x] Install Python 3.9 or newer
 - [x] Install Claude Code and run `claude auth login`
-- [x] Copy `helper.py` over. While the repo is private, the download needs a browser signed in to GitHub
+- [x] Copy `helper.py` over
 - [x] Close qFlipper and Flipper Lab
 - [x] Plug in the Flipper. The app is already on its SD card
 

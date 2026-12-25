@@ -18,7 +18,7 @@ A Flipper Zero app that shows Claude plan limits, reset countdowns and the credi
 | macOS | Tested, according to the release notes |
 | Linux | Tested, works |
 | Windows | Tested, works |
-| Repo | Private |
+| Repo | Public since 2026-12-25 |
 
 ## Next steps
 
@@ -26,9 +26,10 @@ A Flipper Zero app that shows Claude plan limits, reset countdowns and the credi
 - [x] Confirm the hands-on checks on Linux
 - [x] Test on Windows
 - [x] Release 1.0.3, see [[Release]]
-- [ ] Make the repo public
+- [x] Make the repo public
+- [ ] Follow the qFlipper steps in `GUIDE.md` once, to check them
 
 ## Links
 
 - Repo: https://github.com/tommfr38/claude-viewer
-- Release: https://github.com/tommfr38/claude-viewer/releases/tag/v1.0
+- Release: https://github.com/tommfr38/claude-viewer/releases/latest
