@@ -2,5 +2,4 @@ dist/
 .vscode/
 __pycache__/
 .DS_Store
-vault/.obsidian/plugins/
-vault/.obsidian/workspace.json
+vault/.obsidian/
