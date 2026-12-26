@@ -62,8 +62,7 @@ Published on 2026-12-26. The first upload, from commit `0675eb2`, still had app 
 - The app has an about page: **Left** shows or closes it. It names the version, the maker and the GitHub page.
 - The helper asks at the start whether to use USB or Bluetooth.
 - It is a pre-release because Bluetooth is only tested on macOS and Linux, not on Windows.
-- Later on 2026-12-26, `helper.py` was replaced (new hints for Linux) and `linuxwirelesshelper.py` was added. The tag `v1.2` did not move, so its source download does not have these changes.
-- `linuxwirelesshelper.py` is a backup for pairing on Linux. A full pairing with it is not confirmed yet.
+- Later on 2026-12-26, `helper.py` was replaced. On Linux it can now pair the Flipper itself, as a backup. For a short time this was a separate file, `linuxwirelesshelper.py`. The tag `v1.2` did not move, so its source download does not have these changes.
 - The `releases/latest` links still give v1.1.
 - `GUIDE.md` describes v1.1, with its own section for Bluetooth.
 

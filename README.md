@@ -55,14 +55,14 @@ over Bluetooth, without a cable. **Bluetooth is tested on macOS and Linux, not o
 1. Download both files from the
    [1.2 pre-release](https://github.com/tommfr38/claude-viewer/releases/tag/v1.2), and replace the
    old app on the Flipper.
-2. On the Flipper, turn on **Settings > Bluetooth**, and disconnect it from your phone.
+2. On the Flipper, turn on **Settings > Bluetooth**, and disconnect it from other devices.
 3. Start the helper and choose **Bluetooth**. On macOS, use the Terminal app and allow Bluetooth when
    asked. The first time, the helper offers to install the free package bleak in its own folder,
    `.claude-viewer-helper` in your home folder.
 4. Pair the Flipper in the Bluetooth settings of your computer if the helper asks for it, and type
    or confirm the code that the Flipper shows.
 
-`linuxwirelesshelper.py` is a backup for Linux. Use it only if pairing in the settings has failed. The
+Only on Linux, as a backup if pairing in the settings has failed: `python3 helper.py --pair`. The
 [guide](GUIDE.md#bluetooth-instead-of-the-cable) explains each step.
 
 With more than one Flipper nearby, the helper uses the one with the strongest signal.

@@ -26,10 +26,11 @@ With helper 1.2, before the pre-release:
 - [x] Helper tests pass
 - [x] Pairing works with `bluetoothctl --agent KeyboardDisplay`, then `scan le`, `pair`, `trust` and `disconnect`
 - [x] The helper installs `bleak` and works over Bluetooth, checked by hand
-- [ ] `python3 linuxwirelesshelper.py` pairs the Flipper
-- [ ] Holding **Up** updates over Bluetooth
+- [x] The pairing backup works from start to finish, as the separate script `linuxwirelesshelper.py`
+- [x] The same backup works inside the helper, after a fresh installation
+- [x] Holding **Up** updates over Bluetooth
 - [ ] It reconnects after the Flipper's Bluetooth was off
-- [ ] It connects again after a restart of the helper, without a code
+- [x] It connects again after a restart of the helper, without a code
 
 Good to know: disconnect the Flipper after pairing. The helper probably cannot find it while it is connected.
 
@@ -101,4 +102,4 @@ Good to know: `py helper.py` follows the first line of the script (`python3`), s
 | 2026-12-25 | All | Without the app on the Flipper, the helper named a place where the app is not available | Install the Claude Viewer app from Flipper Lab | In 1.0.2 |
 | 2026-12-26 | macOS | Started from the Claude app, macOS stopped the helper as soon as it used Bluetooth, without a message | None (exit code 250) | In 1.2 it says to use the Terminal app. The cause is in the Claude app |
 | 2026-12-26 | Linux (KDE) | Pairing in KDE's Bluetooth window failed twice, before the helper was used | The setup of Flipper Esmer has failed | Not a helper problem. Pairing with `bluetoothctl` worked |
-| 2026-12-26 | Linux | After the pairing was probably removed on the Flipper only, it dropped every connection after less than a second | No Flipper found over Bluetooth | `linuxwirelesshelper.py` was added, not confirmed yet |
+| 2026-12-26 | Linux | After the pairing was probably removed on the Flipper only, it dropped every connection after less than a second | No Flipper found over Bluetooth | Pairing again on both sides fixed it. The helper can do that with `--pair` |

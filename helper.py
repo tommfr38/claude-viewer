@@ -326,7 +326,7 @@ class Flipper:
 BLE_ADVERTISED = re.compile("0000308[0-9a-f]-0000-1000-8000-00805f9b34fb")
 BLE_SEND = "19ed82ae-ed21-4c9d-4145-228e62fe0000"
 BLE_RECEIVE = "19ed82ae-ed21-4c9d-4145-228e61fe0000"
-LINUX_PAIR = "in Settings > Bluetooth. Backup: linuxwirelesshelper.py"
+LINUX_PAIR = "press q, then: python3 helper.py --pair"
 NOT_EXIST, EXIST = 7, 6  # the protocol's error numbers
 
 
@@ -402,7 +402,7 @@ class Wireless(Flipper):
             self.close()
             raise Problem(
                 "The Bluetooth connection failed",
-                f"Pair it again {LINUX_PAIR}"
+                f"Come closer. To pair again, {LINUX_PAIR}"
                 if LINUX
                 else "Come closer. If it stays: forget the Flipper in the Bluetooth settings, pair again",
             )
@@ -425,9 +425,9 @@ class Wireless(Flipper):
         if not flippers:
             raise Problem(
                 "No Flipper found over Bluetooth",
-                f"Turn it on and pair {LINUX_PAIR}"
+                f"Turn on its Bluetooth. If it is on, {LINUX_PAIR}"
                 if LINUX
-                else "On the Flipper: Settings > Bluetooth > ON. Disconnect it from your phone",
+                else "On the Flipper: Settings > Bluetooth > ON. Disconnect it from other devices",
             )
         nearest = max(flippers, key=lambda flipper: flipper[0])[1]
         self.received, self.answers = b"", asyncio.Queue()
@@ -504,6 +504,255 @@ class Wireless(Flipper):
                 asyncio.run_coroutine_threadsafe(work, self.loop).result(4)
             except Exception:
                 pass
+
+
+# ---- Pairing, only on Linux ----
+
+# Some Linux desktops fail to pair the Flipper, so the helper can do it as a backup. It talks to
+# BlueZ, the Bluetooth service of Linux, with dbus-fast, which bleak brings along there.
+BLUEZ_ADAPTER, BLUEZ_DEVICE = "org.bluez.Adapter1", "org.bluez.Device1"
+BLUEZ_AGENT = "/claude_viewer/agent"
+TURN_ON = ["sudo", "systemctl", "enable", "--now", "bluetooth"]
+
+
+async def ask_code(text):
+    """Like input(), but Bluetooth goes on meanwhile, and Ctrl+C does not wait for Enter."""
+    loop, answer = asyncio.get_running_loop(), asyncio.Queue()
+
+    def read():
+        try:
+            line = input(text)
+        except EOFError:
+            line = ""
+        try:
+            loop.call_soon_threadsafe(answer.put_nowait, line)
+        except RuntimeError:  # stopped in the meantime
+            pass
+
+    threading.Thread(target=read, daemon=True).start()
+    return (await answer.get()).strip()
+
+
+def pairing_agent():
+    """Answers the questions BlueZ asks while it pairs."""
+    from dbus_fast.service import ServiceInterface, dbus_method
+
+    class Agent(ServiceInterface):
+        @dbus_method()
+        async def RequestPasskey(self, device: "o") -> "u":
+            while True:
+                code = (await ask_code("\nType the code that the Flipper shows: ")).replace(" ", "")
+                if code.isdecimal() and len(code) <= 6:
+                    return int(code)
+                print("The code has 6 digits.")
+
+        @dbus_method()
+        async def RequestPinCode(self, device: "o") -> "s":
+            return await ask_code("\nType the code that the Flipper shows: ")
+
+        @dbus_method()
+        async def RequestConfirmation(self, device: "o", passkey: "u"):
+            await ask_code(
+                f"\nDoes the Flipper show {passkey:06d}? Confirm it there, then press Enter here."
+                " If it shows something else, press Ctrl+C: "
+            )
+
+        @dbus_method()
+        def DisplayPasskey(self, device: "o", passkey: "u", entered: "q"):
+            print(f"\nThe code is {passkey:06d}")
+
+        @dbus_method()
+        def DisplayPinCode(self, device: "o", pincode: "s"):
+            print(f"\nThe code is {pincode}")
+
+        @dbus_method()
+        def RequestAuthorization(self, device: "o"):
+            pass
+
+        @dbus_method()
+        def AuthorizeService(self, device: "o", uuid: "s"):
+            pass
+
+        @dbus_method()
+        def Cancel(self):
+            print("\nThe pairing was cancelled.")
+
+        @dbus_method()
+        def Release(self):
+            pass
+
+    return Agent("org.bluez.Agent1")
+
+
+class BlueZ:
+    """The few calls to BlueZ that pairing needs. Use with: async with BlueZ() as bluez"""
+
+    async def __aenter__(self):
+        from dbus_fast import BusType
+        from dbus_fast.aio import MessageBus
+
+        try:
+            self.bus = await MessageBus(bus_type=BusType.SYSTEM).connect()
+        except Exception:
+            raise Problem("Bluetooth is not available", "This Linux has no D-Bus system bus")
+        return self
+
+    async def __aexit__(self, *_):
+        self.bus.disconnect()
+
+    async def call(self, path, interface, member, signature="", *body, seconds=20):
+        from dbus_fast import Message, MessageType
+
+        message = Message(
+            destination="org.bluez", path=path, interface=interface, member=member,
+            signature=signature, body=list(body),
+        )  # fmt: skip
+        try:
+            reply = await asyncio.wait_for(self.bus.call(message), seconds)
+        except asyncio.TimeoutError:
+            raise Problem(f"Bluetooth gave no answer ({member})", "Try again")
+        if reply.message_type == MessageType.ERROR:
+            raise Problem(f"{member}: {reply.body[0] if reply.body else reply.error_name}")
+        return reply.body
+
+    async def objects(self, interface):
+        """Returns {path: properties} of all adapters or devices."""
+        manager = "org.freedesktop.DBus.ObjectManager"
+        found = (await self.call("/", manager, "GetManagedObjects"))[0]
+        return {
+            path: {name: value.value for name, value in parts[interface].items()}
+            for path, parts in found.items()
+            if interface in parts
+        }
+
+    async def adapter(self):
+        try:
+            adapters = await self.objects(BLUEZ_ADAPTER)
+        except Problem:
+            adapters = {}
+        for path, state in adapters.items():
+            if state.get("Powered"):
+                return path
+        raise Problem("Bluetooth is off", f"Turn it on in the settings, or run: {' '.join(TURN_ON)}")
+
+    async def flippers(self):
+        return {
+            path: device
+            for path, device in (await self.objects(BLUEZ_DEVICE)).items()
+            if any(BLE_ADVERTISED.fullmatch(uuid) for uuid in device.get("UUIDs", []))
+        }
+
+    async def find(self, adapter, seconds=20):
+        """Returns the path and properties of the nearest Flipper that is sending right now."""
+        from dbus_fast import Variant
+
+        only_le = {"Transport": Variant("s", "le")}
+        await self.call(adapter, BLUEZ_ADAPTER, "SetDiscoveryFilter", "a{sv}", only_le)
+        await self.call(adapter, BLUEZ_ADAPTER, "StartDiscovery")
+        try:
+            for _ in range(seconds):
+                await asyncio.sleep(1)
+                near = [
+                    (device["RSSI"], path, device)
+                    for path, device in (await self.flippers()).items()
+                    if "RSSI" in device and path.startswith(adapter + "/")
+                ]
+                if near:
+                    return max(near, key=lambda flipper: flipper[0])[1:]
+        finally:
+            await self.call(adapter, BLUEZ_ADAPTER, "StopDiscovery")
+        raise Problem(
+            "No Flipper found over Bluetooth", "On the Flipper: Settings > Bluetooth > ON. Come closer"
+        )
+
+    async def disconnect(self, path):
+        try:
+            await self.call(path, BLUEZ_DEVICE, "Disconnect")
+        except Problem:  # it was not connected
+            pass
+
+
+async def is_paired():
+    """Whether this computer has a paired Flipper. Also ends open connections to it, such as the
+    one that stays after pairing in the settings, because a connected Flipper cannot be found."""
+    async with BlueZ() as bluez:
+        await bluez.adapter()
+        paired = {p: d for p, d in (await bluez.flippers()).items() if d.get("Paired")}
+        for path, device in paired.items():
+            if device.get("Connected"):
+                await bluez.disconnect(path)
+        return bool(paired)
+
+
+async def pair():
+    """Removes the old pairing on this computer, pairs again, and tests the connection."""
+    from dbus_fast import Variant
+
+    async with BlueZ() as bluez:
+        adapter = await bluez.adapter()
+        print("\nOn the Flipper, open Settings > Bluetooth. Leave it ON, and forget all paired devices.")
+        print("Your other devices then have to pair with the Flipper again too.")
+        await ask_code("Press Enter when that is done: ")
+        bluez.bus.export(BLUEZ_AGENT, pairing_agent())
+        manager = "org.bluez.AgentManager1"
+        await bluez.call(
+            "/org/bluez", manager, "RegisterAgent", "os", BLUEZ_AGENT, "KeyboardDisplay"
+        )
+        for path, device in (await bluez.flippers()).items():
+            if device.get("Connected"):
+                await bluez.disconnect(path)
+        print("Looking for the Flipper...")
+        path, device = await bluez.find(adapter)
+        if device.get("Paired"):
+            await bluez.call(adapter, BLUEZ_ADAPTER, "RemoveDevice", "o", path)
+            path, device = await bluez.find(adapter)
+        print(f"Found {device.get('Alias', 'it')}. Pairing, look at the Flipper...")
+        await bluez.call(path, BLUEZ_DEVICE, "Pair", seconds=90)
+        properties = "org.freedesktop.DBus.Properties"
+        trusted = BLUEZ_DEVICE, "Trusted", Variant("b", True)
+        await bluez.call(path, properties, "Set", "ssv", *trusted)
+        print("Paired. Testing the connection...")
+        await bluez.disconnect(path)
+        await asyncio.sleep(3)
+        try:
+            await bluez.call(path, BLUEZ_DEVICE, "Connect", seconds=30)
+            await asyncio.sleep(4)
+            if not (await bluez.flippers()).get(path, {}).get("Connected"):
+                raise Problem("The Flipper drops the connection", "Start again with: python3 helper.py --pair")
+        finally:
+            await bluez.disconnect(path)
+        print("\nDone! From now on, do not forget the pairing on either side.")
+
+
+def need_service():
+    """Offers to start the Bluetooth service, which is off by default on Arch, for example."""
+    try:
+        if subprocess.call(["systemctl", "is-active", "--quiet", "bluetooth"]) == 0:
+            return
+    except OSError:  # a Linux without systemd
+        return
+    print("The Bluetooth service of this computer is off.")
+    question = "Turn it on, now and after every restart? This asks for your password. [Y/n] "
+    if input(question).strip().lower() in ("", "y", "yes"):
+        subprocess.call(TURN_ON)
+
+
+def prepare_pairing(again):
+    """Makes sure that the Flipper is paired: in the settings, or here if that has failed."""
+    need_service()
+    try:
+        while not again:
+            if asyncio.run(is_paired()):
+                return
+            print("\nThe Flipper is not paired with this computer yet.")
+            print("  1. On the Flipper, turn on Settings > Bluetooth.")
+            print("  2. On this computer, open Settings > Bluetooth, and add the Flipper there.")
+            print("  3. If a code appears, type or confirm it.")
+            answer = input("Press Enter when it is paired. Only if that failed, type p: ")
+            again = answer.strip().lower() == "p"
+        asyncio.run(pair())
+    except Problem as problem:
+        sys.exit(f"\n{problem.text}\n{problem.hint}".rstrip())
 
 
 def connection(port):
@@ -841,14 +1090,21 @@ def main():
     parser.add_argument("--once", action="store_true", help="send one update, then stop")
     parser.add_argument("--plain", action="store_true", help="simple text output, for logs")
     parser.add_argument("--wireless", action="store_true", help="use Bluetooth, without asking")
+    if LINUX:
+        parser.add_argument("--pair", action="store_true", help="pair the Flipper over Bluetooth")
     parser.add_argument("--version", action="version", version=f"%(prog)s {VERSION}")
     args = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     terminal = sys.stdin.isatty() and sys.stdout.isatty()
     simple = args.once or args.plain or not terminal or os.environ.get("TERM") == "dumb"
-    if args.wireless or not simple and choose_wireless():
+    pair_again = LINUX and args.pair
+    if pair_again and not terminal:
+        sys.exit("--pair asks questions, so it needs a terminal.")
+    if args.wireless or pair_again or not simple and choose_wireless():
         need_bleak(ask=terminal)
+        if LINUX and terminal:
+            prepare_pairing(pair_again)
         wireless = Wireless()
     else:
         wireless = None

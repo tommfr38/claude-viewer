@@ -83,30 +83,30 @@ This needs version 1.2, which is a **pre-release**: get both files from the
 
 **First, try it with your normal settings:**
 
-1. On the Flipper, open **Settings > Bluetooth** and turn it **ON**. Disconnect the Flipper from your phone.
+1. On the Flipper, open **Settings > Bluetooth** and turn it **ON**. Disconnect the Flipper from other devices, such as your phone.
 2. On your computer, open **Settings > Bluetooth** and add the Flipper. Its name starts with **Flipper**.
 3. If a code appears, type or confirm it.
 4. Start the helper as in step 4, and choose **2** for Bluetooth. The first time, press Enter to install the free package **bleak**.
 
 When the helper says **up to date over Bluetooth**, you are done. You only pair once.
 
-### Backup for Linux: linuxwirelesshelper.py
+### Backup for Linux: let the helper pair
 
-> **Only use this file if adding the Flipper in Settings > Bluetooth has failed.** It is a backup, not a
-> normal step. If the settings worked, you do not need it. On Windows and macOS you never need it.
+> **Only use this if adding the Flipper in Settings > Bluetooth has failed.** It is a backup, not a normal
+> step. On Windows and macOS, the helper does not show it, and you never need it.
 
-It does the same as the settings: it pairs the Flipper with your computer. It does not replace `helper.py`.
+1. When you choose Bluetooth and the Flipper is not paired yet, the helper asks you to add it in the settings. If that failed, type **p** and press Enter.
 
-1. Download [linuxwirelesshelper.py](https://github.com/tommfr38/claude-viewer/releases/download/v1.2/linuxwirelesshelper.py) into the same folder as `helper.py`.
-2. Press **q** if the helper is running. Then start the script:
+   Did it work before, and does the connection fail now? Press **q**, then start the helper like this:
 
    ```
-   python3 linuxwirelesshelper.py
+   python3 helper.py --pair
    ```
 
-3. On the Flipper, in **Settings > Bluetooth**, forget all paired devices. Then press Enter on the computer. Your phone has to pair with the Flipper again too.
-4. Type or confirm the code that the Flipper shows.
-5. When the script says **Done!**, start the helper again and choose **2**.
+2. On the Flipper, in **Settings > Bluetooth**, forget all paired devices. Then press Enter on the computer. Your other devices then have to pair with the Flipper again too.
+3. Type or confirm the code that the Flipper shows.
+
+The helper tests the connection, says **Done!** and then starts by itself.
 
 ### If pairing fails on Windows or macOS
 

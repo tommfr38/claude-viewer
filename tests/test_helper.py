@@ -238,9 +238,63 @@ assert not choice("") and not choice("1") and not choice("USB")
 assert choice("2") and choice(" BLE ") and choice("what", "bluetooth")
 
 
-# The hints for Linux fit in a small window.
-for hint in ("Pair it again ", "Turn it on and pair "):
+# Pairing on Linux: asks for the settings first, and pairs by itself only after "p" or --pair.
+def pairing(states, answers, again=False):
+    states, answers, done = list(states), list(answers), []
+
+    async def is_paired():
+        return states.pop(0)
+
+    async def pair():
+        done.append("paired")
+
+    real = helper.is_paired, helper.pair, helper.need_service
+    helper.is_paired, helper.pair, helper.need_service = is_paired, pair, lambda: None
+    helper.input = lambda _: answers.pop(0)
+    try:
+        helper.prepare_pairing(again)
+    finally:
+        helper.is_paired, helper.pair, helper.need_service = real
+        del helper.input
+    assert not states and not answers
+    return bool(done)
+
+
+assert not pairing([True], [])
+assert not pairing([False, True], [""])  # paired in the settings
+assert pairing([False], ["P"]) and pairing([False, False], ["", "p"])
+assert pairing([], [], again=True)
+for hint in ("Come closer. To pair again, ", "Turn on its Bluetooth. If it is on, "):
     assert len("  > " + hint + helper.LINUX_PAIR) <= 80
+
+
+# Other systems never see the Linux part: no --pair, no questions about pairing.
+def start(linux, *options):
+    """Returns what main() did when Bluetooth was chosen."""
+    did, real = [], dict(vars(helper))
+    terminal = type("Terminal", (), {"isatty": lambda self: True, "write": lambda self, _: None})()
+    system = sys.argv, sys.stdin, sys.stdout, sys.stderr
+    helper.LINUX = linux
+    helper.need_bleak = lambda ask: did.append("bleak")
+    helper.prepare_pairing = lambda again: did.append(("pairing", again))
+    helper.Wireless = lambda: "air"
+    helper.live = lambda port: did.append(port)
+    os.environ["TERM"] = "xterm"
+    sys.argv, sys.stdin, sys.stdout, sys.stderr = ["helper.py", *options], terminal, terminal, terminal
+    try:
+        helper.main()
+    except SystemExit:
+        did.append("refused")
+    finally:
+        sys.argv, sys.stdin, sys.stdout, sys.stderr = system
+        vars(helper).update(real)
+    return did
+
+
+assert start(True, "--wireless") == ["bleak", ("pairing", False), "air"]
+assert start(True, "--pair") == ["bleak", ("pairing", True), "air"]
+assert start(False, "--wireless") == ["bleak", "air"]
+assert start(False, "--pair") == ["refused"]
 
 
 # The worker: sends new numbers once, again after replugging, and keeps trying after a problem.
