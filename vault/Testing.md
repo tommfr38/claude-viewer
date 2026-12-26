@@ -56,7 +56,7 @@ Good to know:
 
 ## Bluetooth on Linux and Windows: what may go wrong
 
-- [ ] Linux: the code prompt needs a desktop that shows it. Without one, pair with `bluetoothctl` first
+- [x] Linux: the code prompt of the system needs a desktop. `python3 helper.py --pair` asks for the code in the terminal instead. Not tried on a computer without a desktop
 - [x] Linux: the `bluetooth` service must be running. It was off on Arch: `sudo systemctl enable --now bluetooth`
 - [x] Windows: it is necessary to pair first. The helper does that now
 - [x] Windows: `bleak` installs with the Python in use
