@@ -31,11 +31,17 @@ typedef enum {
     PopupNeverDimOff,
 } Popup;
 
+typedef enum {
+    PageMain, /* the numbers, or the help page while there are none */
+    PageHelp,
+    PageAbout,
+} Page;
+
 typedef struct {
     FuriMessageQueue* queue;
     FuriMutex* lock; /* guards the fields below */
     Usage usage;
-    bool help; /* show the help page although there are numbers */
+    Page page;
     Popup popup;
     uint32_t held; /* how long Up has been held, in ms */
 } App;
@@ -70,6 +76,17 @@ static void draw_help(Canvas* canvas) {
     draw_centered(canvas, 40, PROJECT);
     draw_centered(canvas, 51, "Start the helper there and");
     draw_centered(canvas, 61, "plug in the Flipper.");
+}
+
+static void draw_about(Canvas* canvas) {
+    canvas_set_font(canvas, FontPrimary);
+    draw_centered(canvas, 9, "Claude Viewer " FAP_VERSION);
+    canvas_set_font(canvas, FontSecondary);
+    draw_centered(canvas, 20, "Made by tommfr38");
+    draw_centered(canvas, 30, SITE);
+    draw_centered(canvas, 40, PROJECT);
+    draw_centered(canvas, 51, "Unofficial. Not made or");
+    draw_centered(canvas, 61, "endorsed by Anthropic.");
 }
 
 static void draw_dashboard(Canvas* canvas, Usage usage) {
@@ -128,12 +145,14 @@ static void draw_callback(Canvas* canvas, void* context) {
     App* app = context;
     furi_mutex_acquire(app->lock, FuriWaitForever);
     const Usage usage = app->usage;
-    const bool help = app->help;
+    const Page page = app->page;
     const Popup popup = app->popup;
     const uint32_t held = app->held;
     furi_mutex_release(app->lock);
 
-    if(help || !usage.count)
+    if(page == PageAbout)
+        draw_about(canvas);
+    else if(page == PageHelp || !usage.count)
         draw_help(canvas);
     else
         draw_dashboard(canvas, usage);
@@ -204,11 +223,19 @@ int32_t claude_viewer_app(void* arg) {
             furi_message_queue_get(app->queue, &input, app->popup == PopupHold ? 50 : 250) ==
             FuriStatusOk;
         if(pressed && input.type == InputTypeShort) {
-            const bool leave_help = app->help && app->usage.count;
-            if(input.key == InputKeyBack && !leave_help) break;
-            if(input.key == InputKeyBack || input.key == InputKeyOk) {
+            Page page = app->page;
+            if(input.key == InputKeyBack) {
+                /* Without numbers, the main page looks the same as the help page. */
+                if(page == PageMain || (page == PageHelp && !app->usage.count)) break;
+                page = PageMain;
+            } else if(input.key == InputKeyOk) {
+                page = page == PageHelp ? PageMain : PageHelp;
+            } else if(input.key == InputKeyLeft) {
+                page = page == PageAbout ? PageMain : PageAbout;
+            }
+            if(page != app->page) {
                 furi_mutex_acquire(app->lock, FuriWaitForever);
-                app->help = !app->help;
+                app->page = page;
                 furi_mutex_release(app->lock);
                 view_port_update(view_port);
             }

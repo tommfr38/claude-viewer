@@ -63,12 +63,13 @@ Plugging the Flipper in also triggers a send.
 
 - **Up**, held for 3 seconds: update now
 - **Down**: turn never dim on or off (app 1.1)
+- **Left**: show or close the about page (app 1.2)
 - **OK**: show or close the page about getting the helper
-- **Back**: close that page, or the app
+- **Back**: close the open page, or the app
 
 ## Bluetooth
 
-New in helper 1.2. The app does not need a change, because it only reads the file.
+New in helper 1.2. It works with older versions of the app too, because the app only reads the file.
 
 - At the start the helper asks: USB or Bluetooth. Enter means USB.
 - `--wireless` chooses Bluetooth without asking. `--once` and `--plain` never ask, and use USB without it.

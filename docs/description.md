@@ -11,6 +11,7 @@ A small dashboard for your Claude plan limits: how much is used, and how long un
 - Usage credits spent this month, if you have them turned on
 - Buzzes twice when a limit reaches 80 %, and once when a limit starts over, while the app is open
 - Never dim: press Down to keep the screen lit while the app is open
+- About page: press Left
 
 ## What you need
 

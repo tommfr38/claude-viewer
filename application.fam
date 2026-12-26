@@ -6,7 +6,7 @@ App(
     stack_size=2 * 1024,
     sources=["claude_viewer.c", "usage.c"],
     fap_category="Tools",
-    fap_version="1.1",
+    fap_version="1.2",
     fap_author="tommfr38",
     fap_weburl="https://github.com/tommfr38/claude-viewer",
     fap_icon="claude_viewer.png",  # 10x10 1-bit PNG

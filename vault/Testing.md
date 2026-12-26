@@ -15,6 +15,12 @@ With helper 1.2, before the pre-release:
 - [x] USB still sends an update
 - [x] Bluetooth works with the real Flipper, checked by hand
 
+### App 1.2, 2026-12-26
+
+- [x] Builds without warnings, with the 1.5.1 SDK
+- [x] **Left** shows and closes the about page on the Flipper
+- [x] **Back** closes the about page, and **OK** goes from there to the help page
+
 ## Bluetooth on Linux and Windows
 
 Not tested yet. What may go wrong:

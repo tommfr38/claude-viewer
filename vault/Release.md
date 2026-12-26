@@ -57,9 +57,9 @@ Published on 2026-12-25 from commit `a5de810`. This is the stable release.
 
 ## v1.2 (pre-release)
 
-Published on 2026-12-26 from commit `0675eb2`.
+Published on 2026-12-26. The first upload, from commit `0675eb2`, still had app 1.1. The same day it was replaced: app and helper are both 1.2, and the tag `v1.2` moved to the newer commit.
 
-- Only the helper changed. `claude_viewer.fap` is the same file as in v1.1.
+- The app has an about page: **Left** shows or closes it. It names the version, the maker and the GitHub page.
 - The helper asks at the start whether to use USB or Bluetooth.
 - It is a pre-release because Bluetooth is only tested on macOS.
 - The `releases/latest` links still give v1.1.
@@ -67,6 +67,7 @@ Published on 2026-12-26 from commit `0675eb2`.
 
 To make it stable:
 
+- [x] Check the about page on the Flipper
 - [ ] Test Bluetooth on Linux and Windows, see [[Testing]]
 - [ ] Add the question and Bluetooth to `GUIDE.md`
 - [ ] Remove "pre-release" from the README, `changelog.md` and the website

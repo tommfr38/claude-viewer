@@ -1,5 +1,6 @@
-v1.2 pre-release (helper only, the app is still 1.1):
-asks at the start whether to connect with USB or Bluetooth
+v1.2 pre-release:
+about page: press Left in the app
+the helper asks at the start whether to connect with USB or Bluetooth
 Bluetooth is only tested on macOS
 
 v1.1:
