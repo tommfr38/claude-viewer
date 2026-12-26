@@ -134,6 +134,15 @@ Remove the Flipper in the Bluetooth settings of your computer, forget all paired
 
 After pairing, do not forget the pairing on only one side. The Flipper then drops every connection until you pair again.
 
+### Windows and Linux on the same computer
+
+Both systems use the same Bluetooth adapter, but each one keeps its own pairing. Pairing the Flipper in one system can therefore break the pairing in the other. If the connection fails after you switch, press **q** and pair again:
+
+- Windows: `py helper.py --pair`
+- Linux: `python3 helper.py --pair`
+
+If you switch often, the USB cable is easier, because it needs no pairing.
+
 ## If something does not work
 
 | What you see | What to do |
