@@ -4,14 +4,15 @@ Your Claude plan limits on a Flipper Zero: how much is used, how long until each
 the usage credits you spent this month.
 
 It has two parts. The **app** runs on the Flipper. The **helper** runs on your computer and
-sends the numbers over USB, because the Flipper has no internet.
+sends the numbers over USB or Bluetooth, because the Flipper has no internet.
 
 ## You need
 
 - A paid Claude plan: Pro or higher. The free plan does not work.
 - [Claude Code](https://claude.com/claude-code), signed in to that plan (`claude auth login`)
 - Python 3.9 or newer
-- An SD card in the Flipper and a USB **data** cable
+- An SD card in the Flipper
+- A USB **data** cable. With Bluetooth, you only need it to install the app
 
 ## Start
 
@@ -23,13 +24,14 @@ New to this? The [step-by-step guide](GUIDE.md) explains everything.
 3. Close qFlipper and Flipper Lab. Only one program can use the USB port.
 4. Start the helper in the folder with the download:
    - macOS and Linux: `python3 helper.py`
-   - Windows: `py helper.py` (it offers to install pyserial, which it needs there)
-5. Plug in the Flipper and open **Apps > Tools > Claude Viewer**.
+   - Windows: `py helper.py` (for USB, it offers to install pyserial, which it needs there)
+5. Choose **USB** and plug in the Flipper, or choose [Bluetooth](#bluetooth).
+6. On the Flipper, open **Apps > Tools > Claude Viewer**.
 
 The helper shows what it is doing, and what to do if something is missing:
 
 ```
-  Claude Viewer  helper 1.0.3
+  Claude Viewer  helper 1.2
 
   ✓ Claude Code  Max plan
   ✓ Flipper      up to date
@@ -45,21 +47,17 @@ The helper shows what it is doing, and what to do if something is missing:
 
 It sends new numbers every 5 minutes, and at once when you plug the Flipper in.
 `python3 helper.py --once` sends one update and stops. `--plain` prints simple lines for logs.
+Both use USB, unless you add `--wireless`.
 
-## Version 1.2 (pre-release)
+## Bluetooth
 
-The app has an about page: press **Left** to open or close it. The helper can also send the numbers
-over Bluetooth, without a cable. Bluetooth is tested on macOS, Linux and Windows. The stable version is still
-1.1, which uses USB.
+The helper can send the numbers without a cable. This is tested on macOS, Linux and Windows.
 
-1. Download both files from the
-   [1.2 pre-release](https://github.com/tommfr38/claude-viewer/releases/tag/v1.2), and replace the
-   old app on the Flipper.
-2. On the Flipper, turn on **Settings > Bluetooth**, and disconnect it from other devices.
-3. Start the helper and choose **Bluetooth**. On macOS, use the Terminal app and allow Bluetooth when
+1. On the Flipper, turn on **Settings > Bluetooth**, and disconnect it from other devices.
+2. Start the helper and choose **Bluetooth**. On macOS, use the Terminal app and allow Bluetooth when
    asked. The first time, the helper offers to install the free package bleak in its own folder,
    `.claude-viewer-helper` in your home folder.
-4. On Windows, the helper pairs the Flipper itself: follow its steps, and do not click the Windows
+3. On Windows, the helper pairs the Flipper itself: follow its steps, and do not click the Windows
    message about setting up the Flipper. On macOS and Linux, pair in the Bluetooth settings of your
    computer if the helper asks for it. Type or confirm the code that the Flipper shows.
 
@@ -76,6 +74,7 @@ uses the paired one.
 - Hold **Up** for 3 seconds to update now. The helper must be running.
 - Press **Down** to turn **never dim** on or off. When on, the screen stays lit while the app is
   open, which uses more battery when unplugged. The app remembers your choice.
+- **Left** opens or closes the about page.
 - **OK** shows how to get the helper. **Back** closes the page or the app.
 - The countdowns go on after you unplug. The top right corner then also shows how old the
   numbers are.

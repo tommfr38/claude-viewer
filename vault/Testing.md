@@ -14,6 +14,7 @@ With helper 1.2, before the pre-release:
 - [x] The question at the start works for both choices
 - [x] USB still sends an update
 - [x] Bluetooth works with the real Flipper, checked by hand
+- [x] The final helper of 1.2, with the Linux and Windows changes, works over Bluetooth on macOS too
 
 ### App 1.2, 2026-12-26
 
@@ -125,3 +126,4 @@ Good to know: `py helper.py` follows the first line of the script (`python3`), s
 | 2026-12-26 | Windows | The helper connected without pairing, again and again. Each time Windows asked to set up the Flipper, and the code stopped working | Tap to set up Flipper Esmer | In 1.2, with the replaced `helper.py`. The helper pairs first |
 | 2026-12-26 | Windows | After the Flipper's Bluetooth was off, the helper did not find it again, because Windows had already connected to it | No Flipper found over Bluetooth | In 1.2, with the replaced `helper.py`. It goes straight to the paired Flipper |
 | 2026-12-26 | Windows | The helper kept a dropped connection reserved, which blocked every new one | None | In 1.2, with the replaced `helper.py`. It releases the old connection first |
+| 2026-12-26 | macOS | The Flipper had lost its key for the Mac, probably through "forget all paired devices", but the Mac still used the old one | The Bluetooth connection failed (in the log of macOS: Encryption failed, peer removed keys) | Not a helper problem. Forget the Flipper on the Mac, then pair again |

@@ -2,7 +2,7 @@
 
 A small dashboard for your Claude plan limits: how much is used, and how long until each limit resets.
 
-**This app needs a free helper program on your computer.** The Flipper has no internet, so the helper reads your numbers and sends them over USB.
+**This app needs a free helper program on your computer.** The Flipper has no internet, so the helper reads your numbers and sends them over USB or Bluetooth.
 
 ## Features
 
@@ -17,13 +17,15 @@ A small dashboard for your Claude plan limits: how much is used, and how long un
 
 - A paid Claude plan: Pro or higher. **The free plan does not work.**
 - A computer with macOS, Linux or Windows, Python 3.9 or newer, and Claude Code, signed in to your plan
-- An SD card in the Flipper and a USB data cable
+- An SD card in the Flipper
+- A USB data cable, or Bluetooth on your computer
 
 ## How to start
 
 - Get the helper from [github.com/tommfr38/claude-viewer](https://github.com/tommfr38/claude-viewer) and start it
 - Close qFlipper and Flipper Lab, because only one program can use the USB port
-- Plug in the Flipper and open Claude Viewer
+- Choose USB and plug in the Flipper, or choose Bluetooth
+- Open Claude Viewer on the Flipper
 
 Hold Up for 3 seconds to update right away. Press OK in the app to see these steps, and Back to leave.
 

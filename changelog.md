@@ -1,4 +1,4 @@
-v1.2 pre-release:
+v1.2:
 about page: press Left in the app
 the helper asks at the start whether to connect with USB or Bluetooth
 on Linux, the helper can pair the Flipper as a backup if the settings fail: --pair

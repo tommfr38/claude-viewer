@@ -37,7 +37,7 @@
             <a class="btn" href="https://github.com/tommfr38/claude-viewer/releases/latest/download/helper.py">download the helper</a>
           </p>
           <p class="dim">Free. You need both files. Works with Windows, macOS and Linux.</p>
-          <p class="dim">No cable? <a href="#bluetooth">Try the 1.2 pre-release with Bluetooth</a>.</p>
+          <p class="dim">No cable? <a href="#bluetooth">Use Bluetooth</a>.</p>
         </div>
         <img class="screen" src="screen-limits.png?v=1" width="512" height="256" alt="Flipper Zero screen: Max plan, 7.00 EUR spent. 5-hour limit 4% used, resets in 3h 58m. Week 1%, Fable 0%, both reset in 6d 20h." />
       </section>
@@ -62,7 +62,7 @@
 
       <section class="wrap" id="install">
         <h2>Install</h2>
-        <p>You need a Flipper Zero with an SD card, a USB data cable, Python 3.9 or newer, and <a href="https://claude.com/claude-code">Claude Code</a> signed in to a paid Claude plan. The free plan does not work.</p>
+        <p>You need a Flipper Zero with an SD card, a USB data cable (with Bluetooth, only to install the app), Python 3.9 or newer, and <a href="https://claude.com/claude-code">Claude Code</a> signed in to a paid Claude plan. The free plan does not work.</p>
         <ol class="list">
           <li>With <a href="https://flipperzero.one/update">qFlipper</a>, put <code>claude_viewer.fap</code> on the Flipper in <strong>SD Card &gt; apps &gt; Tools</strong>.</li>
           <li>Close qFlipper. Only one program can use the USB port.</li>
@@ -72,27 +72,22 @@
               <dt>macOS, Linux</dt><dd><code>python3 helper.py</code></dd>
             </dl>
           </li>
+          <li>Choose <strong>USB</strong> and plug in the Flipper, or choose <a href="#bluetooth">Bluetooth</a>.</li>
           <li>On the Flipper, open <strong>Apps &gt; Tools &gt; Claude Viewer</strong>.</li>
         </ol>
         <p><a class="btn" href="https://github.com/tommfr38/claude-viewer/blob/main/GUIDE.md">step-by-step guide &#8599;</a></p>
       </section>
 
       <section class="wrap" id="bluetooth">
-        <h2>Bluetooth (1.2 pre-release)</h2>
-        <p>The new helper can send your numbers without a cable, and the app has an about page on <strong>Left</strong>. Bluetooth is tested on macOS, Linux and Windows. The stable version is still 1.1, which uses USB.</p>
+        <h2>Bluetooth</h2>
+        <p>The helper can send your numbers without a cable. This is tested on macOS, Linux and Windows.</p>
         <ol class="list">
-          <li>Install as above, but with these two files.</li>
           <li>On the Flipper, turn on <strong>Settings &gt; Bluetooth</strong>, and disconnect it from other devices.</li>
           <li>Start the helper and choose <strong>Bluetooth</strong>. On macOS, use the Terminal app and allow Bluetooth when asked.</li>
           <li><strong>Windows:</strong> the helper pairs the Flipper itself. Follow its steps, type the code that the Flipper shows, and do not click the Windows message about setting up the Flipper.</li>
           <li><strong>macOS and Linux:</strong> if the Flipper is not paired yet, add it in the Bluetooth settings of your computer. Type or confirm the code that the Flipper shows.</li>
         </ol>
         <p><strong>Backup for Linux:</strong> only if adding the Flipper in the settings has failed, let the helper pair it with <code>python3 helper.py --pair</code>. You never need this on macOS. <a href="https://github.com/tommfr38/claude-viewer/blob/main/GUIDE.md#bluetooth-instead-of-the-cable">How it works &#8599;</a></p>
-        <p class="actions">
-          <a class="btn" href="https://github.com/tommfr38/claude-viewer/releases/download/v1.2/claude_viewer.fap">download app 1.2 pre-release</a>
-          <a class="btn" href="https://github.com/tommfr38/claude-viewer/releases/download/v1.2/helper.py">download helper 1.2 pre-release</a>
-          <a class="btn" href="https://github.com/tommfr38/claude-viewer/releases/tag/v1.2">release notes &#8599;</a>
-        </p>
       </section>
 
       <section class="wrap">

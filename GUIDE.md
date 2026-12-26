@@ -60,7 +60,9 @@ macOS and Linux:
 python3 helper.py
 ```
 
-On Windows, the helper asks the first time whether it may install **pyserial**. Press Enter to accept.
+The helper asks how to connect the Flipper. Press Enter for the **USB cable**, and plug in the Flipper. For **Bluetooth**, see [Bluetooth instead of the cable](#bluetooth-instead-of-the-cable).
+
+For USB on Windows, the helper asks the first time whether it may install **pyserial**. Press Enter to accept.
 
 ## 5. Open the app
 
@@ -78,8 +80,7 @@ When the helper says **Flipper: up to date**, your limits are on the screen. Tha
 
 ## Bluetooth instead of the cable
 
-This needs version 1.2, which is a **pre-release**: get both files from the
-[1.2 page](https://github.com/tommfr38/claude-viewer/releases/tag/v1.2). Bluetooth is tested on macOS, Linux and Windows.
+Bluetooth is tested on macOS, Linux and Windows. It needs version 1.2 or newer of the helper.
 
 On the Flipper, a change in **Settings > Bluetooth** only takes effect after you leave that menu.
 

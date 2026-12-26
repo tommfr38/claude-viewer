@@ -1,6 +1,6 @@
 # Claude Viewer
 
-A Flipper Zero app that shows Claude plan limits, reset countdowns and the credits spent this month. A helper on the computer gets the numbers from Claude Code and sends them over USB. The 1.2 pre-release can also use Bluetooth.
+A Flipper Zero app that shows Claude plan limits, reset countdowns and the credits spent this month. A helper on the computer gets the numbers from Claude Code and sends them over USB or Bluetooth.
 
 ## Notes
 
@@ -14,8 +14,7 @@ A Flipper Zero app that shows Claude plan limits, reset countdowns and the credi
 
 | Item | Status |
 |---|---|
-| Stable version | 1.1: app 1.1, helper 1.0.3 |
-| Pre-release | 1.2: app 1.2 with an about page, helper 1.2 with Bluetooth |
+| Stable version | 1.2: app 1.2, helper 1.2 |
 | macOS | USB and Bluetooth work |
 | Linux | USB and Bluetooth work |
 | Windows | USB and Bluetooth work |
@@ -34,7 +33,7 @@ A Flipper Zero app that shows Claude plan limits, reset countdowns and the credi
 - [x] Test Bluetooth on Linux
 - [x] Test Bluetooth on Windows, see [[Testing]]
 - [x] Release the helper with the Windows fixes
-- [ ] Then make 1.2 the stable release
+- [x] Make 1.2 the stable release
 - [x] Follow the qFlipper steps in `GUIDE.md` once, to check them
 
 ## Links
@@ -42,4 +41,3 @@ A Flipper Zero app that shows Claude plan limits, reset countdowns and the credi
 - Repo: https://github.com/tommfr38/claude-viewer
 - Website: https://tommfr38.com/claude-viewer/
 - Stable release: https://github.com/tommfr38/claude-viewer/releases/latest
-- Pre-release: https://github.com/tommfr38/claude-viewer/releases/tag/v1.2

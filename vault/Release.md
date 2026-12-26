@@ -50,23 +50,25 @@ Published on 2026-12-25, while the repo was private. Only the helper changed. `c
 
 ## v1.1
 
-Published on 2026-12-25 from commit `a5de810`. This is the stable release.
+Published on 2026-12-25 from commit `a5de810`. It was the stable release until v1.2 replaced it on 2026-12-26.
 
 - Only the app changed. The helper is still 1.0.3.
 - Never dim: **Down** turns it on or off. When it is on, the screen stays lit while the app is open. The app remembers the choice.
 
-## v1.2 (pre-release)
+## v1.2
+
+The stable release since 2026-12-26. It started as a pre-release on the same day.
 
 Published on 2026-12-26. The first upload, from commit `0675eb2`, still had app 1.1. The same day it was replaced: app and helper are both 1.2, and the tag `v1.2` moved to the newer commit.
 
 - The app has an about page: **Left** shows or closes it. It names the version, the maker and the GitHub page.
 - The helper asks at the start whether to use USB or Bluetooth.
 - It became a pre-release because Bluetooth was only tested on macOS and Linux, not on Windows.
-- Later on 2026-12-26, `helper.py` was replaced. On Linux it can now pair the Flipper itself, as a backup. For a short time this was a separate file, `linuxwirelesshelper.py`. The tag `v1.2` did not move, so its source download does not have these changes.
-- The `releases/latest` links still give v1.1.
-- `GUIDE.md` describes v1.1, with its own section for Bluetooth.
+- Later on 2026-12-26, `helper.py` was replaced. On Linux it can now pair the Flipper itself, as a backup. For a short time this was a separate file, `linuxwirelesshelper.py`. The tag `v1.2` moved to the newest commit when 1.2 became stable, so its source download has these changes too.
+- The `releases/latest` links give v1.2.
+- `GUIDE.md` describes v1.2, with its own section for Bluetooth.
 
-To make it stable:
+Done to make it stable:
 
 - [x] Check the about page on the Flipper
 - [x] Test Bluetooth on Linux
@@ -74,10 +76,10 @@ To make it stable:
 - [x] Commit the Windows fixes, and replace `helper.py` in the release. The one before could not pair properly on Windows. The tag `v1.2` did not move
 - [x] Say in the README, on the website and in the release notes that Bluetooth works on Windows
 - [x] Check the new helper once on Linux
-- [ ] Check the new helper once on macOS. Its steps have not changed, but it has not run there yet
+- [x] Check the new helper once on macOS
 - [x] Add the question and Bluetooth to `GUIDE.md`
-- [ ] Remove "pre-release" from the README, `changelog.md` and the website
-- [ ] Mark v1.2 as the latest release on GitHub
+- [x] Remove "pre-release" from the README, `changelog.md` and the website
+- [x] Mark v1.2 as the latest release on GitHub
 
 ## Going public
 
