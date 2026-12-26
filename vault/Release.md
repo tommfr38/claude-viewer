@@ -81,7 +81,7 @@ The repo is public since 2026-12-25. The README and the app send people to the G
 
 - [x] Finish [[Testing]]
 - [x] Release v1.0.3
-- [ ] Follow the qFlipper steps in `GUIDE.md` once, to check them
+- [x] Follow the qFlipper steps in `GUIDE.md` once, to check them
 - [x] Decide whether this vault should be public: yes, it is in the repo
 - [x] Make the repo public
 - [x] Check the download links while signed out: both files download and match the tested ones

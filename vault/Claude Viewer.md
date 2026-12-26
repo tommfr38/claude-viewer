@@ -34,7 +34,7 @@ A Flipper Zero app that shows Claude plan limits, reset countdowns and the credi
 - [x] Test Bluetooth on Linux
 - [ ] Test Bluetooth on Windows, see [[Testing]]
 - [ ] Then make 1.2 the stable release
-- [ ] Follow the qFlipper steps in `GUIDE.md` once, to check them
+- [x] Follow the qFlipper steps in `GUIDE.md` once, to check them
 
 ## Links
 
