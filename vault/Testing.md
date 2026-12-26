@@ -29,7 +29,7 @@ With helper 1.2, before the pre-release:
 - [x] The pairing backup works from start to finish, as the separate script `linuxwirelesshelper.py`
 - [x] The same backup works inside the helper, after a fresh installation
 - [x] Holding **Up** updates over Bluetooth
-- [ ] It reconnects after the Flipper's Bluetooth was off
+- [x] It reconnects after the Flipper's Bluetooth was off
 - [x] It connects again after a restart of the helper, without a code
 
 Good to know: disconnect the Flipper after pairing. The helper probably cannot find it while it is connected.
