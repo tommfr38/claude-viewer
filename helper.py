@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Claude Viewer helper: sends your Claude plan limits to a Flipper Zero over USB.
+"""Claude Viewer helper: sends your Claude plan limits to a Flipper Zero over USB or Bluetooth.
 
-Start it, plug in the Flipper, and open Claude Viewer there. Works on macOS, Linux and
-Windows with Python 3.9 or newer, and needs Claude Code, signed in to a paid Claude plan
+Start it, choose USB or Bluetooth, and open Claude Viewer on the Flipper. Works on macOS, Linux
+and Windows with Python 3.9 or newer, and needs Claude Code, signed in to a paid Claude plan
 (Pro or higher).
 
 The numbers come from Claude Code's own /usage command, which costs no tokens. This script
@@ -12,6 +12,7 @@ Flipper, and nothing goes anywhere else.
 Unofficial: not made or endorsed by Anthropic or Flipper Devices. MIT license.
 """
 import argparse
+import asyncio
 import atexit
 import errno
 import glob
@@ -19,12 +20,14 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 import threading
 import time
-from datetime import datetime
+import venv
+from datetime import datetime, timezone
 
 try:
     import fcntl
@@ -36,11 +39,12 @@ except ImportError:  # Windows
 
     termios = None
 
-VERSION = "1.0.3"
+VERSION = "1.2"
 EVERY_S = 300  # between updates
 RETRY_S = 60  # after Claude Code had a problem
 POLL_S = 3  # between looks for an update request from the Flipper
 FOLDER = "/ext/apps_data/claude_viewer"
+VENV = os.path.expanduser("~/.claude-viewer-helper")  # holds bleak, for Bluetooth
 APP = "/ext/apps/Tools/claude_viewer.fap"
 GUIDE = "github.com/tommfr38/claude-viewer/blob/main/GUIDE.md"
 NEWEST = "github.com/tommfr38/claude-viewer/releases/latest"
@@ -314,6 +318,192 @@ class Flipper:
         return "size:" in self.command(f"storage stat {APP}").lower()
 
 
+# ---- Flipper over Bluetooth ----
+
+# The Flipper's own serial service, which its phone app also uses. It carries protobuf messages:
+# https://github.com/flipperdevices/flipperzero-protobuf
+BLE_ADVERTISED = re.compile("0000308[0-9a-f]-0000-1000-8000-00805f9b34fb")
+BLE_SEND = "19ed82ae-ed21-4c9d-4145-228e62fe0000"
+BLE_RECEIVE = "19ed82ae-ed21-4c9d-4145-228e61fe0000"
+NOT_EXIST, EXIST = 7, 6  # the protocol's error numbers
+
+
+def varint(number):
+    out = b""
+    while number > 127:
+        out += bytes([number & 127 | 128])
+        number >>= 7
+    return out + bytes([number])
+
+
+def field(number, value):
+    """One protobuf field: a number, text or bytes."""
+    if isinstance(value, int):
+        return varint(number << 3) + varint(value)
+    value = value.encode() if isinstance(value, str) else value
+    return varint(number << 3 | 2) + varint(len(value)) + value
+
+
+def read_varint(data, at):
+    number = shift = 0
+    while True:
+        byte = data[at]
+        at += 1
+        number |= (byte & 127) << shift
+        shift += 7
+        if byte < 128:
+            return number, at
+
+
+def read_fields(data):
+    """Returns {field number: value}, which is enough for the messages used here."""
+    at, out = 0, {}
+    while at < len(data):
+        key, at = read_varint(data, at)
+        value, at = read_varint(data, at)
+        if key & 7 == 2:
+            value, at = data[at : at + value], at + value
+        elif key & 7:
+            raise ValueError("unexpected protobuf field")
+        out[key >> 3] = value
+    return out
+
+
+class Wireless(Flipper):
+    """The same as Flipper, over Bluetooth. The connection stays open, because it is slow to make."""
+
+    def __init__(self):
+        self.loop = asyncio.new_event_loop()
+        threading.Thread(target=self.loop.run_forever, daemon=True).start()
+        self.client = None
+        self.received = b""
+        self.answers = None
+        self.last_id = 0
+        atexit.register(self.close)
+
+    def __enter__(self):
+        if not (self.client and self.client.is_connected):
+            self.wait(self.connect(), 90)  # long enough to type the pairing code
+        return self
+
+    def __exit__(self, *_):
+        pass
+
+    def wait(self, work, seconds):
+        """Runs Bluetooth work in its own thread and turns every failure into a Problem."""
+        future = asyncio.run_coroutine_threadsafe(asyncio.wait_for(work, seconds), self.loop)
+        try:
+            return future.result(seconds + 5)
+        except Problem:
+            raise
+        except Exception:  # each system's Bluetooth fails in its own way
+            self.close()
+            raise Problem(
+                "The Bluetooth connection failed",
+                "Come closer. If it stays: forget the Flipper in the Bluetooth settings, pair again",
+            )
+
+    async def connect(self):
+        from bleak import BleakClient, BleakScanner
+        from bleak.exc import BleakError
+
+        try:
+            found = await BleakScanner.discover(5, return_adv=True)
+        except (BleakError, OSError):
+            raise Problem(
+                "Bluetooth is not available", "Turn it on, and allow it for your terminal app"
+            )
+        flippers = [
+            (seen.rssi, device)
+            for device, seen in found.values()
+            if any(BLE_ADVERTISED.fullmatch(uuid) for uuid in seen.service_uuids)
+        ]
+        if not flippers:
+            raise Problem(
+                "No Flipper found over Bluetooth",
+                "On the Flipper: Settings > Bluetooth > ON. Disconnect it from your phone",
+            )
+        nearest = max(flippers, key=lambda flipper: flipper[0])[1]
+        self.received, self.answers = b"", asyncio.Queue()
+        self.client = BleakClient(nearest)
+        await self.client.connect()
+        await self.client.start_notify(BLE_RECEIVE, self.on_data)
+
+    def on_data(self, _, data):
+        """Collects pieces until a whole message is there: its length, then the message."""
+        self.received += bytes(data)
+        while self.received:
+            try:
+                size, start = read_varint(self.received, 0)
+            except IndexError:
+                return
+            if len(self.received) < start + size:
+                return
+            self.answers.put_nowait(read_fields(self.received[start : start + size]))
+            self.received = self.received[start + size :]
+
+    async def request(self, kind, body):
+        self.last_id += 1
+        message = field(1, self.last_id) + field(kind, body)
+        message = varint(len(message)) + message
+        piece = max(20, min(self.client.mtu_size - 3, 240))
+        for at in range(0, len(message), piece):
+            await self.client.write_gatt_char(BLE_SEND, message[at : at + piece], response=True)
+        while True:
+            answer = await self.answers.get()
+            if answer.get(1) == self.last_id:
+                return answer
+
+    def call(self, kind, body=b"", allow=()):
+        """Sends a request. Returns the answer, or None for an error number in allow."""
+        answer = self.wait(self.request(kind, body), 60)
+        error = answer.get(2, 0)
+        if error and error not in allow:
+            raise Problem(*NO_CARD)
+        return None if error else answer
+
+    def clock(self):
+        now = read_fields(read_fields(self.call(35)[36])[1])
+        parts = [now.get(part, 0) for part in (6, 5, 4, 1, 2, 3)]  # year to second
+        return datetime(*parts, tzinfo=timezone.utc).timestamp()
+
+    def size(self, path):
+        answer = self.call(24, field(1, path), allow=[NOT_EXIST])
+        return read_fields(read_fields(answer[25])[1]).get(3, 0) if answer else None
+
+    def write(self, name, data):
+        self.call(13, field(1, "/ext/apps_data"), allow=[EXIST])
+        self.call(13, field(1, FOLDER), allow=[EXIST])
+        self.call(11, field(1, f"{FOLDER}/new") + field(2, field(4, data)))
+        self.call(12, field(1, f"{FOLDER}/{name}"), allow=[NOT_EXIST])
+        self.call(30, field(1, f"{FOLDER}/new") + field(2, f"{FOLDER}/{name}"))
+        if self.size(f"{FOLDER}/{name}") != len(data):
+            raise Problem(*NO_CARD)
+
+    def take_request(self):
+        if self.size(f"{FOLDER}/refresh") is None:
+            return False
+        self.call(12, field(1, f"{FOLDER}/refresh"), allow=[NOT_EXIST])
+        return True
+
+    def has_app(self):
+        return self.size(APP) is not None
+
+    def close(self):
+        """Linux would keep the connection after the helper ends, and the Flipper stays busy."""
+        client, self.client = self.client, None
+        if client:
+            work = asyncio.wait_for(client.disconnect(), 3)
+            try:
+                asyncio.run_coroutine_threadsafe(work, self.loop).result(4)
+            except Exception:
+                pass
+
+
+def connection(port):
+    return port if isinstance(port, Wireless) else Flipper(port)
+
+
 def make_file(plan, limits, spent, updated, offset):
     lines = [f"plan {plan}", f"updated {updated + offset}"]
     lines += [f"spent {money(*spent)}"] if spent else []
@@ -325,7 +515,7 @@ def send(port, usage, fetched):
     """Returns whether the app is installed on the Flipper."""
     plan, limits, spent = usage
     try:
-        with Flipper(port) as flipper:
+        with connection(port) as flipper:
             data = make_file(plan, limits, spent, int(fetched), flipper.clock_offset())
             flipper.write("usage.txt", data)
             return flipper.has_app()
@@ -336,7 +526,7 @@ def send(port, usage, fetched):
 def requested(port):
     """Whether the user asked for an update on the Flipper."""
     try:
-        with Flipper(port) as flipper:
+        with connection(port) as flipper:
             return flipper.take_request()
     except (Problem, OSError):  # busy or just unplugged: the next look may work
         return False
@@ -348,8 +538,9 @@ def requested(port):
 class Worker(threading.Thread):
     """Fetches the numbers, and sends them whenever they are new or a Flipper is plugged in."""
 
-    def __init__(self):
+    def __init__(self, wireless=None):
         super().__init__(daemon=True)
+        self.wireless = wireless
         self.wake = threading.Event()
         self.stopping = False
         self.sending = False
@@ -382,7 +573,7 @@ class Worker(threading.Thread):
         self.fetching = False
 
     def step(self):
-        port = Port.find()
+        port = self.wireless or Port.find()
         if port != self.port:
             self.port, self.sent, self.flipper_problem = port, 0, None
         if port and self.sent and time.time() >= self.next_poll:
@@ -468,14 +659,17 @@ def screen(work, now, width):
     else:
         status(wait, "Claude Code", "reading your limits")
 
+    by_air = isinstance(work.port, Wireless)
     if not work.port:
-        status(wait, "Flipper", "not connected", "Plug it in with a USB data cable")
+        status(wait, "Flipper", "not connected", "Plug it in with a USB data cable, or restart and choose Bluetooth")
     elif work.flipper_problem:
         status(bad, "Flipper", work.flipper_problem.text, work.flipper_problem.hint)
     elif work.sent and not work.has_app:
         status(good, "Flipper", "connected", f"Install the app: {GUIDE}")
     elif work.sent:
-        status(good, "Flipper", "up to date")
+        status(good, "Flipper", "up to date" + (" over Bluetooth" if by_air else ""))
+    elif by_air and work.sending:
+        status(wait, "Flipper", "connecting. Type the code it shows, if you are asked")
     else:
         status(wait, "Flipper", "connected" if not work.usage else "sending")
 
@@ -511,8 +705,8 @@ def key(wait):
     return ""
 
 
-def live():
-    work = Worker()
+def live(wireless):
+    work = Worker(wireless)
     work.start()
     old = None
     if termios:
@@ -544,13 +738,13 @@ def live():
             work.join(10)  # let the Flipper finish its file
 
 
-def plain(once):
+def plain(once, wireless):
     """One line per update, for logs and scripts."""
     while True:
         problem = None
         try:
             usage = read_usage()
-            port = Port.find()
+            port = wireless or Port.find()
             if not port:
                 raise Problem("No Flipper on USB", "Plug it in with a USB data cable")
             send(port, usage, time.time())
@@ -566,7 +760,7 @@ def plain(once):
         end = time.time() + (RETRY_S if problem else EVERY_S)
         while time.time() < end:
             time.sleep(POLL_S)
-            port = Port.find()
+            port = wireless or Port.find()
             if port and requested(port):
                 break
 
@@ -587,22 +781,76 @@ def need_pyserial(ask):
     sys.exit(f"Install it yourself with: {python} -m pip install pyserial")
 
 
+def choose_wireless():
+    """Asks how to connect. Returns whether the answer is Bluetooth."""
+    print("How do you want to connect the Flipper?\n  1  USB cable\n  2  Bluetooth")
+    while True:
+        answer = input("Type 1 or 2 (Enter = USB): ").strip().lower()
+        if answer in ("", "1", "usb"):
+            return False
+        if answer in ("2", "ble", "bluetooth"):
+            return True
+
+
+def need_bleak(ask):
+    """Bluetooth needs one package. It goes into its own folder, because many systems do not let
+    pip change their Python. The helper then restarts with the Python in that folder."""
+    try:
+        import bleak  # noqa: F401
+        return
+    except ImportError:
+        pass
+    python = os.path.join(VENV, *(["bin", "python"] if termios else ["Scripts", "python.exe"]))
+    if os.path.realpath(sys.prefix) == os.path.realpath(VENV):
+        sys.exit(f"The Bluetooth package does not work. Delete {VENV} and try again.")
+    check = [python, "-c", "import bleak"]
+    if not os.path.exists(python) or subprocess.call(check, stderr=subprocess.DEVNULL):
+        print("Bluetooth needs the free package bleak.")
+        print(f"It goes into its own folder: {VENV}")
+        if not ask or input("Install it now? [Y/n] ").strip().lower() not in ("", "y", "yes"):
+            sys.exit("Not installed. The helper still works over USB.")
+        try:
+            venv.create(VENV, with_pip=True, system_site_packages=True)
+        except (OSError, subprocess.CalledProcessError):
+            sys.exit("That did not work. On Debian and Ubuntu, first: sudo apt install python3-venv")
+        if subprocess.call([python, "-m", "pip", "install", "bleak"]):
+            sys.exit("That did not work. Check your internet connection and try again.")
+    options = [option for option in sys.argv[1:] if option != "--wireless"]
+    try:
+        code = subprocess.call([python, os.path.abspath(__file__), "--wireless", *options])
+    except KeyboardInterrupt:
+        sys.exit()
+    if sys.platform == "darwin" and code == -signal.SIGABRT:
+        # macOS kills programs whose terminal app never declared that it uses Bluetooth.
+        sys.stdout.write("\x1b[?25h\x1b[?1049l")  # the killed helper could not restore the screen
+        subprocess.call(["stty", "sane"], stderr=subprocess.DEVNULL)
+        sys.exit("macOS probably blocked Bluetooth for this terminal app. Use the Terminal app of macOS.")
+    sys.exit(code)
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Sends your Claude plan limits to the Claude Viewer app on a Flipper Zero."
     )
     parser.add_argument("--once", action="store_true", help="send one update, then stop")
     parser.add_argument("--plain", action="store_true", help="simple text output, for logs")
+    parser.add_argument("--wireless", action="store_true", help="use Bluetooth, without asking")
     parser.add_argument("--version", action="version", version=f"%(prog)s {VERSION}")
     args = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     terminal = sys.stdin.isatty() and sys.stdout.isatty()
-    if not termios:
-        need_pyserial(ask=terminal)
-    if args.once or args.plain or not terminal or os.environ.get("TERM") == "dumb":
-        return plain(args.once)
-    return live()
+    simple = args.once or args.plain or not terminal or os.environ.get("TERM") == "dumb"
+    if args.wireless or not simple and choose_wireless():
+        need_bleak(ask=terminal)
+        wireless = Wireless()
+    else:
+        wireless = None
+        if not termios:
+            need_pyserial(ask=terminal)
+    if simple:
+        return plain(args.once, wireless)
+    return live(wireless)
 
 
 if __name__ == "__main__":

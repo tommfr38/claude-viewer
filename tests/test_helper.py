@@ -159,6 +159,85 @@ assert pyserial_advice(r"C:\Py\python.exe").endswith(r": C:\Py\python.exe -m pip
 assert r'& "C:\My Py\python.exe" -m pip' in pyserial_advice(r"C:\My Py\python.exe")
 
 
+# Wireless: a fake Flipper that speaks the same messages, cut into small pieces.
+class FakeBluetooth:
+    is_connected, mtu_size = True, 23
+
+    def __init__(self, flipper):
+        self.flipper, self.files, self.asked = flipper, {}, b""
+
+    async def disconnect(self):
+        self.is_connected = False
+
+    async def write_gatt_char(self, _, piece, response):
+        assert response and len(piece) <= 20
+        self.asked += piece
+        size, start = helper.read_varint(self.asked, 0)
+        if len(self.asked) < start + size:
+            return
+        message, self.asked = helper.read_fields(self.asked[start:]), b""
+        kind = max(message)
+        body = helper.read_fields(message[kind])
+        path = body.get(1, b"").decode()
+        error, answer = 0, helper.field(4, b"")
+        if kind == 35:
+            now = helper.time.gmtime(helper.time.time() + 3600)
+            parts = (now.tm_hour, now.tm_min, now.tm_sec, now.tm_mday, now.tm_mon, now.tm_year)
+            # Like the real one, leaves out zeros.
+            date = b"".join(helper.field(i, v) for i, v in enumerate(parts, 1) if v)
+            answer = helper.field(36, helper.field(1, date))
+        elif kind == 13:
+            error = helper.EXIST
+        elif kind == 11:
+            self.files[path] = helper.read_fields(body[2])[4]
+        elif path not in self.files:
+            error = helper.NOT_EXIST
+        elif kind == 24:
+            size = helper.field(3, len(self.files[path])) if self.files[path] else b""
+            answer = helper.field(25, helper.field(1, size))
+        elif kind == 12:
+            del self.files[path]
+        elif kind == 30:
+            self.files[body[2].decode()] = self.files.pop(path)
+        answer = helper.field(1, message[1]) + (helper.field(2, error) if error else b"") + answer
+        answer = helper.varint(len(answer)) + answer
+        for at in range(0, len(answer), 7):
+            self.flipper.on_data(None, answer[at : at + 7])
+
+
+air = helper.Wireless()
+air.answers = helper.asyncio.Queue()
+air.client = bluetooth = FakeBluetooth(air)
+bluetooth.files[helper.FOLDER + "/usage.txt"] = b"old"
+assert helper.send(air, ("max", both, (700, "EUR")), 50) is False  # the app is not there
+assert bluetooth.files == {
+    helper.FOLDER + "/usage.txt": make_file("max", both, (700, "EUR"), 50, 3600)
+}
+bluetooth.files[helper.APP] = b"x" * 9000
+assert helper.send(air, ("max", both, None), 50) is True
+assert not helper.requested(air)
+bluetooth.files[helper.FOLDER + "/refresh"] = b""  # Up was held
+assert helper.requested(air) and not helper.requested(air)
+assert "over Bluetooth" in view(usage=usage, port=air, sent=1)
+assert "Type the code" in view(usage=usage, port=air, sending=True)
+air.close()
+assert not bluetooth.is_connected
+
+
+# The question at the start: Enter means USB, and anything unclear is asked again.
+def choice(*answers):
+    answers = list(answers)
+    helper.input = lambda _: answers.pop(0)
+    chosen = helper.choose_wireless()
+    assert not answers
+    del helper.input
+    return chosen
+
+
+assert not choice("") and not choice("1") and not choice("USB")
+assert choice("2") and choice(" BLE ") and choice("what", "bluetooth")
+
+
 # The worker: sends new numbers once, again after replugging, and keeps trying after a problem.
 sent, port = [], ["x"]
 helper.Port.find = staticmethod(lambda: port[0])
@@ -196,4 +275,7 @@ work.step()
 work.next_poll = 0
 work.step()
 assert len(sent) == 4
+work = Worker("air")  # Bluetooth was chosen, so a plugged-in cable does not matter
+work.step()
+assert work.port == "air" and sent[-1][0] == "air"
 print("ok")

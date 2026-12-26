@@ -46,6 +46,22 @@ The helper shows what it is doing, and what to do if something is missing:
 It sends new numbers every 5 minutes, and at once when you plug the Flipper in.
 `python3 helper.py --once` sends one update and stops. `--plain` prints simple lines for logs.
 
+## Bluetooth (pre-release)
+
+Helper 1.2 can also send the numbers over Bluetooth, without a cable. **Bluetooth is only tested on
+macOS.** The stable version is still 1.1, which uses USB. The app on the Flipper is the same for both.
+
+1. Download `helper.py` from the
+   [1.2 pre-release](https://github.com/tommfr38/claude-viewer/releases/tag/v1.2).
+2. On the Flipper, turn on **Settings > Bluetooth**, and disconnect it from your phone.
+3. Start the helper and choose **Bluetooth**. On macOS, use the Terminal app and allow Bluetooth when
+   asked. The first time, the helper offers to install the free package bleak in its own folder,
+   `.claude-viewer-helper` in your home folder.
+4. If your computer asks for a code, type the one that the Flipper shows.
+
+With more than one Flipper nearby, the helper uses the one with the strongest signal.
+`python3 helper.py --wireless` starts with Bluetooth without asking.
+
 ## On the Flipper
 
 - Hold **Up** for 3 seconds to update now. The helper must be running.

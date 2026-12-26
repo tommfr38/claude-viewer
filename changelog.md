@@ -1,3 +1,7 @@
+v1.2 pre-release (helper only, the app is still 1.1):
+asks at the start whether to connect with USB or Bluetooth
+Bluetooth is only tested on macOS
+
 v1.1:
 never dim: press Down to keep the screen lit while the app is open
 
