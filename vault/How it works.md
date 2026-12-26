@@ -15,6 +15,7 @@ The Flipper has no internet, so the work is split in two:
 | `claude_viewer.c` | The app: screen, buttons, buzzes |
 | `usage.c`, `usage.h` | Read the numbers file and format times |
 | `helper.py` | The computer side |
+| `linuxwirelesshelper.py` | Only for Linux: pairs the Flipper over Bluetooth |
 | `application.fam` | App name, version and category |
 | `tests/` | Tests for the helper and for `usage.c` |
 | `docs/description.md` | Longer description of the app |
@@ -76,6 +77,7 @@ New in helper 1.2. It works with older versions of the app too, because the app 
 - When Bluetooth is chosen, a plugged-in cable is not used.
 - It uses the Flipper's own Bluetooth serial service, the same one as its phone app. The messages are protobuf.
 - It needs the package `bleak`, which goes into its own folder: `~/.claude-viewer-helper`.
+- `linuxwirelesshelper.py` pairs the Flipper on Linux if the system settings cannot. It talks to BlueZ over D-Bus. Other systems do not need it.
 - The connection stays open, because it is slow to make.
 - With more than one Flipper nearby, it uses the strongest signal.
 

@@ -44,6 +44,7 @@ EVERY_S = 300  # between updates
 RETRY_S = 60  # after Claude Code had a problem
 POLL_S = 3  # between looks for an update request from the Flipper
 FOLDER = "/ext/apps_data/claude_viewer"
+LINUX = sys.platform.startswith("linux")
 VENV = os.path.expanduser("~/.claude-viewer-helper")  # holds bleak, for Bluetooth
 APP = "/ext/apps/Tools/claude_viewer.fap"
 GUIDE = "github.com/tommfr38/claude-viewer/blob/main/GUIDE.md"
@@ -325,6 +326,7 @@ class Flipper:
 BLE_ADVERTISED = re.compile("0000308[0-9a-f]-0000-1000-8000-00805f9b34fb")
 BLE_SEND = "19ed82ae-ed21-4c9d-4145-228e62fe0000"
 BLE_RECEIVE = "19ed82ae-ed21-4c9d-4145-228e61fe0000"
+LINUX_PAIR = "in Settings > Bluetooth. Backup: linuxwirelesshelper.py"
 NOT_EXIST, EXIST = 7, 6  # the protocol's error numbers
 
 
@@ -400,7 +402,9 @@ class Wireless(Flipper):
             self.close()
             raise Problem(
                 "The Bluetooth connection failed",
-                "Come closer. If it stays: forget the Flipper in the Bluetooth settings, pair again",
+                f"Pair it again {LINUX_PAIR}"
+                if LINUX
+                else "Come closer. If it stays: forget the Flipper in the Bluetooth settings, pair again",
             )
 
     async def connect(self):
@@ -421,7 +425,9 @@ class Wireless(Flipper):
         if not flippers:
             raise Problem(
                 "No Flipper found over Bluetooth",
-                "On the Flipper: Settings > Bluetooth > ON. Disconnect it from your phone",
+                f"Turn it on and pair {LINUX_PAIR}"
+                if LINUX
+                else "On the Flipper: Settings > Bluetooth > ON. Disconnect it from your phone",
             )
         nearest = max(flippers, key=lambda flipper: flipper[0])[1]
         self.received, self.answers = b"", asyncio.Queue()

@@ -61,15 +61,18 @@ Published on 2026-12-26. The first upload, from commit `0675eb2`, still had app 
 
 - The app has an about page: **Left** shows or closes it. It names the version, the maker and the GitHub page.
 - The helper asks at the start whether to use USB or Bluetooth.
-- It is a pre-release because Bluetooth is only tested on macOS.
+- It is a pre-release because Bluetooth is only tested on macOS and Linux, not on Windows.
+- Later on 2026-12-26, `helper.py` was replaced (new hints for Linux) and `linuxwirelesshelper.py` was added. The tag `v1.2` did not move, so its source download does not have these changes.
+- `linuxwirelesshelper.py` is a backup for pairing on Linux. A full pairing with it is not confirmed yet.
 - The `releases/latest` links still give v1.1.
-- `GUIDE.md` describes v1.1 and does not mention Bluetooth.
+- `GUIDE.md` describes v1.1, with its own section for Bluetooth.
 
 To make it stable:
 
 - [x] Check the about page on the Flipper
-- [ ] Test Bluetooth on Linux and Windows, see [[Testing]]
-- [ ] Add the question and Bluetooth to `GUIDE.md`
+- [x] Test Bluetooth on Linux
+- [ ] Test Bluetooth on Windows, see [[Testing]]
+- [x] Add the question and Bluetooth to `GUIDE.md`
 - [ ] Remove "pre-release" from the README, `changelog.md` and the website
 - [ ] Mark v1.2 as the latest release on GitHub
 

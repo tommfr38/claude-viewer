@@ -1,7 +1,8 @@
 v1.2 pre-release:
 about page: press Left in the app
 the helper asks at the start whether to connect with USB or Bluetooth
-Bluetooth is only tested on macOS
+linuxwirelesshelper.py: a backup for Linux, only for when pairing in the settings fails
+Bluetooth is tested on macOS and Linux, not on Windows
 
 v1.1:
 never dim: press Down to keep the screen lit while the app is open

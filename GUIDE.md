@@ -76,6 +76,46 @@ When the helper says **Flipper: up to date**, your limits are on the screen. Tha
 - You can unplug the Flipper. The countdowns go on.
 - Press **q** in the helper to quit it.
 
+## Bluetooth instead of the cable
+
+This needs version 1.2, which is a **pre-release**: get both files from the
+[1.2 page](https://github.com/tommfr38/claude-viewer/releases/tag/v1.2). Bluetooth is tested on macOS and Linux, but not on Windows yet.
+
+**First, try it with your normal settings:**
+
+1. On the Flipper, open **Settings > Bluetooth** and turn it **ON**. Disconnect the Flipper from your phone.
+2. On your computer, open **Settings > Bluetooth** and add the Flipper. Its name starts with **Flipper**.
+3. If a code appears, type or confirm it.
+4. Start the helper as in step 4, and choose **2** for Bluetooth. The first time, press Enter to install the free package **bleak**.
+
+When the helper says **up to date over Bluetooth**, you are done. You only pair once.
+
+### Backup for Linux: linuxwirelesshelper.py
+
+> **Only use this file if adding the Flipper in Settings > Bluetooth has failed.** It is a backup, not a
+> normal step. If the settings worked, you do not need it. On Windows and macOS you never need it.
+
+It does the same as the settings: it pairs the Flipper with your computer. It does not replace `helper.py`.
+
+1. Download [linuxwirelesshelper.py](https://github.com/tommfr38/claude-viewer/releases/download/v1.2/linuxwirelesshelper.py) into the same folder as `helper.py`.
+2. Press **q** if the helper is running. Then start the script:
+
+   ```
+   python3 linuxwirelesshelper.py
+   ```
+
+3. On the Flipper, in **Settings > Bluetooth**, forget all paired devices. Then press Enter on the computer. Your phone has to pair with the Flipper again too.
+4. Type or confirm the code that the Flipper shows.
+5. When the script says **Done!**, start the helper again and choose **2**.
+
+### If pairing fails on Windows or macOS
+
+Remove the Flipper in the Bluetooth settings of your computer, forget all paired devices on the Flipper, and pair again.
+
+### Keep the pairing
+
+After pairing, do not forget the pairing on only one side. The Flipper then drops every connection until you pair again.
+
 ## If something does not work
 
 | What you see | What to do |
@@ -86,6 +126,8 @@ When the helper says **Flipper: up to date**, your limits are on the screen. Tha
 | This needs a paid Claude plan | Sign in with an account that has Pro or higher |
 | The helper asks you to install the app | Do step 2 again, and check that the file is in **SD Card > apps > Tools** |
 | The Flipper says that the app or the firmware is outdated | Update the Flipper with qFlipper, then download the newest `claude_viewer.fap` |
+| Bluetooth is off (Linux) | Run `sudo systemctl enable --now bluetooth` |
+| No Flipper found over Bluetooth | Turn on Bluetooth on the Flipper and come closer. If it is on, pair again, see [Bluetooth](#bluetooth-instead-of-the-cable) |
 | No permission to use the USB port (Linux) | Run `sudo usermod -aG dialout $USER`, or `uucp` instead of `dialout` on Arch. Then log out and in again |
 
 ## Update or remove

@@ -238,6 +238,11 @@ assert not choice("") and not choice("1") and not choice("USB")
 assert choice("2") and choice(" BLE ") and choice("what", "bluetooth")
 
 
+# The hints for Linux fit in a small window.
+for hint in ("Pair it again ", "Turn it on and pair "):
+    assert len("  > " + hint + helper.LINUX_PAIR) <= 80
+
+
 # The worker: sends new numbers once, again after replugging, and keeps trying after a problem.
 sent, port = [], ["x"]
 helper.Port.find = staticmethod(lambda: port[0])
