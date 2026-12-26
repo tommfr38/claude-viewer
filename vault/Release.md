@@ -24,7 +24,7 @@ Only the helper changed, so the app stays at 1.0. Flipper's app catalog only tak
 - [x] Publish release `v1.0.1` as the latest release
 - [x] Attach `helper.py` and `claude_viewer.fap`. Keep these names, because the README and `GUIDE.md` link to them
 
-The app is not in Flipper's app catalog, so the `.fap` in the release is the only easy way to get it. Build a new one when a firmware update needs it.
+The app was not in Flipper's app catalog, so the `.fap` in the release was the only easy way to get it. Build a new one when a firmware update needs it.
 
 The release notes start with:
 
@@ -63,7 +63,7 @@ Published on 2026-12-26. The first upload, from commit `0675eb2`, still had app 
 
 - The app has an about page: **Left** shows or closes it. It names the version, the maker and the GitHub page.
 - The helper asks at the start whether to use USB or Bluetooth.
-- It became a pre-release because Bluetooth was only tested on macOS and Linux, not on Windows.
+- It became a pre-release because Bluetooth was only tested on macOS at first. Linux and Windows followed the same day.
 - Later on 2026-12-26, `helper.py` was replaced. On Linux it can now pair the Flipper itself, as a backup. For a short time this was a separate file, `linuxwirelesshelper.py`. The tag `v1.2` moved to the newest commit when 1.2 became stable, so its source download has these changes too.
 - The `releases/latest` links give v1.2.
 - `GUIDE.md` describes v1.2, with its own section for Bluetooth.
@@ -73,13 +73,35 @@ Done to make it stable:
 - [x] Check the about page on the Flipper
 - [x] Test Bluetooth on Linux
 - [x] Test Bluetooth on Windows, see [[Testing]]
-- [x] Commit the Windows fixes, and replace `helper.py` in the release. The one before could not pair properly on Windows. The tag `v1.2` did not move
+- [x] Commit the Windows fixes, and replace `helper.py` in the release. The one before could not pair properly on Windows
 - [x] Say in the README, on the website and in the release notes that Bluetooth works on Windows
 - [x] Check the new helper once on Linux
 - [x] Check the new helper once on macOS
 - [x] Add the question and Bluetooth to `GUIDE.md`
 - [x] Remove "pre-release" from the README, `changelog.md` and the website
 - [x] Mark v1.2 as the latest release on GitHub
+
+## App catalog
+
+Pull request 1525, "Add Claude Viewer 1.1 (Tools)", is open since 2026-12-25: https://github.com/flipperdevices/flipper-application-catalog/pull/1525
+
+State on 2026-12-26: it can be merged, but needs a review. There are no comments yet.
+
+- Its `manifest.yml` points to commit `78c0872`, which is app 1.1. It does not follow new releases by itself.
+- To offer 1.2 instead, change `commit_sha` to a commit with app 1.2, such as `b8d64f2`, and change the title of the pull request. Its text says that the helper uses USB only.
+- The catalog takes the description, changelog and screenshot from that commit too.
+- The app version has the form `major.minor`.
+
+## Steps for a new release
+
+1. If the helper changed: `VERSION` in `helper.py`, and the example in the README.
+2. If the app changed: `fap_version` in `application.fam`, then build with `ufbt`. The about page takes its version from there.
+3. Update `changelog.md`, and the README, `GUIDE.md`, `docs/` and this vault where needed.
+4. Run the tests, see [[Build and setup]].
+5. Commit and push. This also publishes the website.
+6. Publish the release with `helper.py` and `claude_viewer.fap`. Keep these names, because the links depend on them.
+7. Check that both `releases/latest/download` links give the new files.
+8. If the app changed, update the app catalog.
 
 ## Going public
 

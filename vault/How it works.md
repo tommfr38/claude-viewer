@@ -5,7 +5,7 @@ Back to [[Claude Viewer]]
 The Flipper has no internet, so the work is split in two:
 
 1. `helper.py` runs on the computer and asks Claude Code for `/usage`. This costs no tokens.
-2. It writes the numbers to a file on the Flipper's SD card, over USB or, from helper 1.2, Bluetooth.
+2. It writes the numbers to a file on the Flipper's SD card, over USB or Bluetooth.
 3. The app reads that file and draws the screen.
 
 ## Files in the repo
@@ -17,8 +17,12 @@ The Flipper has no internet, so the work is split in two:
 | `helper.py` | The computer side |
 | `application.fam` | App name, version and category |
 | `tests/` | Tests for the helper and for `usage.c` |
-| `docs/description.md` | Longer description of the app |
-| `docs/index.html` | The website, published by GitHub Pages from `main` |
+| `README.md`, `GUIDE.md` | Overview, and the step-by-step guide for users |
+| `changelog.md` | Changes in every version. The app catalog shows it too |
+| `docs/description.md` | Description of the app for the app catalog |
+| `docs/index.html`, `docs/style.css` | The website. GitHub Pages publishes `docs/` from `main` after every push |
+| `screenshots/` | Screenshot for the app catalog, made with qFlipper |
+| `vault/` | These notes. They are public |
 
 ## Files on the Flipper
 
@@ -26,6 +30,7 @@ The Flipper has no internet, so the work is split in two:
 |---|---|
 | `/ext/apps/Tools/claude_viewer.fap` | The app |
 | `/ext/apps_data/claude_viewer/usage.txt` | The latest numbers |
+| `/ext/apps_data/claude_viewer/new` | Exists for a moment while the helper writes new numbers |
 | `/ext/apps_data/claude_viewer/refresh` | Exists while the app is asking for an update |
 | `/ext/apps_data/claude_viewer/never_dim` | Exists while never dim is on (app 1.1) |
 
@@ -57,7 +62,7 @@ end
 | App gives up on an update | After 20 seconds, with "No answer." |
 | App shows how old the numbers are | From 11 minutes, which is two missed updates |
 
-Plugging the Flipper in also triggers a send.
+Plugging the Flipper in, or connecting over Bluetooth again, also triggers a send.
 
 ## Buttons
 
@@ -81,7 +86,8 @@ New in helper 1.2. It works with older versions of the app too, because the app 
 - On Windows, the helper does not look for the Flipper, but goes straight to the paired one. Windows connects to it by itself, and a connected Flipper cannot be found.
 - Windows lets only one program use the Flipper's serial service. A dropped connection stays reserved until the helper releases it.
 - The connection stays open, because it is slow to make.
-- With more than one Flipper nearby, it uses the strongest signal.
+- With more than one Flipper nearby, macOS and Linux use the strongest signal. Windows uses the paired one.
+- Both sides keep a key for the pairing. "Forget all paired devices" on the Flipper deletes the keys of all computers. Each computer then has to forget the Flipper and pair again.
 
 ## Differences between systems
 

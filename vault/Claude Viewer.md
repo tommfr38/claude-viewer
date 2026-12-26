@@ -6,9 +6,9 @@ A Flipper Zero app that shows Claude plan limits, reset countdowns and the credi
 
 - [[How it works]]: the app, the helper and the file between them
 - [[Buzzes]]: when the Flipper vibrates, and how it was tested
-- [[Build and setup]]: tools, USB access and commands
-- [[Testing]]: results so far and the Windows checklist
-- [[Release]]: every version and the steps for going public
+- [[Build and setup]]: commands, tools and the computers used
+- [[Testing]]: results on each system, what is not checked yet, and problems found
+- [[Release]]: every version, the app catalog, and the steps for a new release
 
 ## Status on 2026-12-26
 
@@ -19,8 +19,16 @@ A Flipper Zero app that shows Claude plan limits, reset countdowns and the credi
 | Linux | USB and Bluetooth work |
 | Windows | USB and Bluetooth work |
 | Repo | Public since 2026-12-25 |
+| Website | Live, describes 1.2 |
+| Flipper's app catalog | Not in it yet. Pull request 1525 is open, but still for app 1.1 |
 
-## Next steps
+## Open
+
+- [ ] Decide whether to update the app catalog pull request to 1.2, see [[Release]]
+- [ ] Wait for the review of that pull request
+- [ ] A few small checks, see "Not checked yet" in [[Testing]]
+
+## Done
 
 - [x] Decide whether the buzzes are strong enough: yes
 - [x] Confirm the hands-on checks on Linux
@@ -41,3 +49,4 @@ A Flipper Zero app that shows Claude plan limits, reset countdowns and the credi
 - Repo: https://github.com/tommfr38/claude-viewer
 - Website: https://tommfr38.com/claude-viewer/
 - Stable release: https://github.com/tommfr38/claude-viewer/releases/latest
+- App catalog pull request: https://github.com/flipperdevices/flipper-application-catalog/pull/1525

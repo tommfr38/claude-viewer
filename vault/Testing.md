@@ -2,13 +2,20 @@
 
 Back to [[Claude Viewer]]
 
+## Not checked yet
+
+- [ ] macOS: holding **Up** over Bluetooth, and reconnecting after the Flipper's Bluetooth was off. Both work on Linux and Windows
+- [ ] The about page on a Flipper that has no numbers yet
+- [ ] Linux: `--pair` on a computer without a desktop
+- [ ] How much battery Bluetooth uses, and how far it reaches
+
 ## macOS
 
 The v1.0 release notes list it as tested. There are no detailed results here.
 
 ### Bluetooth, 2026-12-26
 
-With helper 1.2, before the pre-release:
+With helper 1.2:
 
 - [x] Helper tests pass. They use a fake Flipper for Bluetooth
 - [x] The question at the start works for both choices
@@ -18,7 +25,8 @@ With helper 1.2, before the pre-release:
 
 ### App 1.2, 2026-12-26
 
-- [x] Builds without warnings, with the 1.5.1 SDK
+- [x] Builds without warnings, with the 1.5.1 SDK. A clean build from GitHub gave the same file as the one in the release
+- [x] Helper tests pass with Python 3.9, 3.10, 3.13 and 3.14, and `usage.c` tests pass with the sanitizers
 - [x] **Left** shows and closes the about page on the Flipper
 - [x] **Back** closes the about page, and **OK** goes from there to the help page
 
