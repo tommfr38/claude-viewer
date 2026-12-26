@@ -5,7 +5,7 @@ Back to [[Claude Viewer]]
 The Flipper has no internet, so the work is split in two:
 
 1. `helper.py` runs on the computer and asks Claude Code for `/usage`. This costs no tokens.
-2. It writes the numbers to a file on the Flipper's SD card over USB.
+2. It writes the numbers to a file on the Flipper's SD card, over USB or, from helper 1.2, Bluetooth.
 3. The app reads that file and draws the screen.
 
 ## Files in the repo
@@ -18,6 +18,7 @@ The Flipper has no internet, so the work is split in two:
 | `application.fam` | App name, version and category |
 | `tests/` | Tests for the helper and for `usage.c` |
 | `docs/description.md` | Longer description of the app |
+| `docs/index.html` | The website, published by GitHub Pages from `main` |
 
 ## Files on the Flipper
 
@@ -26,6 +27,7 @@ The Flipper has no internet, so the work is split in two:
 | `/ext/apps/Tools/claude_viewer.fap` | The app |
 | `/ext/apps_data/claude_viewer/usage.txt` | The latest numbers |
 | `/ext/apps_data/claude_viewer/refresh` | Exists while the app is asking for an update |
+| `/ext/apps_data/claude_viewer/never_dim` | Exists while never dim is on (app 1.1) |
 
 ## The numbers file
 
@@ -60,13 +62,27 @@ Plugging the Flipper in also triggers a send.
 ## Buttons
 
 - **Up**, held for 3 seconds: update now
+- **Down**: turn never dim on or off (app 1.1)
 - **OK**: show or close the page about getting the helper
 - **Back**: close that page, or the app
+
+## Bluetooth
+
+New in helper 1.2. The app does not need a change, because it only reads the file.
+
+- At the start the helper asks: USB or Bluetooth. Enter means USB.
+- `--wireless` chooses Bluetooth without asking. `--once` and `--plain` never ask, and use USB without it.
+- When Bluetooth is chosen, a plugged-in cable is not used.
+- It uses the Flipper's own Bluetooth serial service, the same one as its phone app. The messages are protobuf.
+- It needs the package `bleak`, which goes into its own folder: `~/.claude-viewer-helper`.
+- The connection stays open, because it is slow to make.
+- With more than one Flipper nearby, it uses the strongest signal.
 
 ## Differences between systems
 
 - macOS and Linux use the USB port without extra packages.
 - Windows needs `pyserial`, which the helper offers to install. Its USB and keyboard code is separate, so it needs its own test. See [[Testing]].
+- macOS stops programs that use Bluetooth if the app that started them never declared it. The Claude app is one of those, so start the helper in the Terminal app of macOS.
 
 ## Known limits
 

@@ -12,6 +12,7 @@ python3 helper.py
 - `r` updates now, `q` quits.
 - `--once` sends one update and stops.
 - `--plain` prints simple lines for logs.
+- `--wireless` uses Bluetooth without asking (helper 1.2).
 - It does not start by itself after a restart.
 
 Close qFlipper and Flipper Lab first. Only one program can use the USB port.

@@ -6,6 +6,24 @@ Back to [[Claude Viewer]]
 
 The v1.0 release notes list it as tested. There are no detailed results here.
 
+### Bluetooth, 2026-12-26
+
+With helper 1.2, before the pre-release:
+
+- [x] Helper tests pass. They use a fake Flipper for Bluetooth
+- [x] The question at the start works for both choices
+- [x] USB still sends an update
+- [x] Bluetooth works with the real Flipper, checked by hand
+
+## Bluetooth on Linux and Windows
+
+Not tested yet. What may go wrong:
+
+- [ ] Linux: the code prompt needs a desktop that shows it. Without one, pair with `bluetoothctl` first
+- [ ] Linux: the `bluetooth` service must be running
+- [ ] Windows: it may be necessary to pair in the Bluetooth settings first
+- [ ] Windows: `bleak` installs with the Python in use
+
 ## Linux (Arch), 2026-12-25
 
 Confirmed:
@@ -65,3 +83,4 @@ Good to know: `py helper.py` follows the first line of the script (`python3`), s
 | 2026-12-25 | Windows, but not specific to it | With an expired Claude login, the first try gave the wrong advice | Claude Code reported no plan limits. Update it with: claude update | In 1.0.1. Tested with a simulated login only |
 | 2026-12-25 | Windows | The advice for installing pyserial by hand could mean a different Python than the helper's | Install it yourself with: py -m pip install pyserial | In 1.0.1 |
 | 2026-12-25 | All | Without the app on the Flipper, the helper named a place where the app is not available | Install the Claude Viewer app from Flipper Lab | In 1.0.2 |
+| 2026-12-26 | macOS | Started from the Claude app, macOS stopped the helper as soon as it used Bluetooth, without a message | None (exit code 250) | In 1.2 it says to use the Terminal app. The cause is in the Claude app |

@@ -1,6 +1,6 @@
 # Claude Viewer
 
-A Flipper Zero app that shows Claude plan limits, reset countdowns and the credits spent this month. A helper on the computer gets the numbers from Claude Code and sends them over USB.
+A Flipper Zero app that shows Claude plan limits, reset countdowns and the credits spent this month. A helper on the computer gets the numbers from Claude Code and sends them over USB. The 1.2 pre-release can also use Bluetooth.
 
 ## Notes
 
@@ -8,16 +8,17 @@ A Flipper Zero app that shows Claude plan limits, reset countdowns and the credi
 - [[Buzzes]]: when the Flipper vibrates, and how it was tested
 - [[Build and setup]]: tools, USB access and commands
 - [[Testing]]: results so far and the Windows checklist
-- [[Release]]: v1.0 and the steps for going public
+- [[Release]]: every version and the steps for going public
 
-## Status on 2026-12-25
+## Status on 2026-12-26
 
 | Item | Status |
 |---|---|
-| Version | Helper 1.0.3, app 1.0 |
-| macOS | Tested, according to the release notes |
-| Linux | Tested, works |
-| Windows | Tested, works |
+| Stable version | 1.1: app 1.1, helper 1.0.3 |
+| Pre-release | 1.2: app 1.1, helper 1.2 with Bluetooth |
+| macOS | USB and Bluetooth work |
+| Linux | USB works, Bluetooth not tested |
+| Windows | USB works, Bluetooth not tested |
 | Repo | Public since 2026-12-25 |
 
 ## Next steps
@@ -27,9 +28,15 @@ A Flipper Zero app that shows Claude plan limits, reset countdowns and the credi
 - [x] Test on Windows
 - [x] Release 1.0.3, see [[Release]]
 - [x] Make the repo public
+- [x] Release 1.1 with never dim
+- [x] Publish 1.2 as a pre-release
+- [ ] Test Bluetooth on Linux and Windows, see [[Testing]]
+- [ ] Then make 1.2 the stable release
 - [ ] Follow the qFlipper steps in `GUIDE.md` once, to check them
 
 ## Links
 
 - Repo: https://github.com/tommfr38/claude-viewer
-- Release: https://github.com/tommfr38/claude-viewer/releases/latest
+- Website: https://tommfr38.com/claude-viewer/
+- Stable release: https://github.com/tommfr38/claude-viewer/releases/latest
+- Pre-release: https://github.com/tommfr38/claude-viewer/releases/tag/v1.2

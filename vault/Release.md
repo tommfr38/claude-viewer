@@ -48,6 +48,30 @@ Published on 2026-12-25, while the repo was private. Only the helper changed. `c
 - When Claude Code's answer has changed, the message now links to the newest release.
 - The helper does not check for updates by itself, so that the README's promise "Nothing goes anywhere else" stays true.
 
+## v1.1
+
+Published on 2026-12-25 from commit `a5de810`. This is the stable release.
+
+- Only the app changed. The helper is still 1.0.3.
+- Never dim: **Down** turns it on or off. When it is on, the screen stays lit while the app is open. The app remembers the choice.
+
+## v1.2 (pre-release)
+
+Published on 2026-12-26 from commit `0675eb2`.
+
+- Only the helper changed. `claude_viewer.fap` is the same file as in v1.1.
+- The helper asks at the start whether to use USB or Bluetooth.
+- It is a pre-release because Bluetooth is only tested on macOS.
+- The `releases/latest` links still give v1.1.
+- `GUIDE.md` describes v1.1 and does not mention Bluetooth.
+
+To make it stable:
+
+- [ ] Test Bluetooth on Linux and Windows, see [[Testing]]
+- [ ] Add the question and Bluetooth to `GUIDE.md`
+- [ ] Remove "pre-release" from the README, `changelog.md` and the website
+- [ ] Mark v1.2 as the latest release on GitHub
+
 ## Going public
 
 The repo is public since 2026-12-25. The README and the app send people to the GitHub page.
