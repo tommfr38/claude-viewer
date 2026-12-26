@@ -83,14 +83,16 @@ Done to make it stable:
 
 ## App catalog
 
-Pull request 1525, "Add Claude Viewer 1.1 (Tools)", is open since 2026-12-25: https://github.com/flipperdevices/flipper-application-catalog/pull/1525
+Pull request 1525, "Add Claude Viewer 1.2 (Tools)", is open since 2026-12-25: https://github.com/flipperdevices/flipper-application-catalog/pull/1525
 
-State on 2026-12-26: it can be merged, but needs a review. There are no comments yet.
+It first offered app 1.1. On 2026-12-26 it was updated to 1.2, and the catalog's own check (`tools/bundle.py`) passed. It needs a review, and there were no comments yet that day.
 
-- Its `manifest.yml` points to commit `78c0872`, which is app 1.1. It does not follow new releases by itself.
-- To offer 1.2 instead, change `commit_sha` to a commit with app 1.2, such as `b8d64f2`, and change the title of the pull request. Its text says that the helper uses USB only.
+- Its `manifest.yml` points to commit `b8d64f2`, which is app 1.2. It does not follow new releases by itself.
+- The branch is still called `tommfr38/claude_viewer_1.1`, in the fork `tommfr38/flipper-application-catalog`. A branch cannot be renamed without closing the pull request.
+- The check `task-list-completed` stays open until the reviewers tick their own list.
+- To offer a newer version while it is open: change `commit_sha` in that branch, run the catalog's check, and change the title and text. After it is merged, a new version needs a new pull request.
 - The catalog takes the description, changelog and screenshot from that commit too.
-- The app version has the form `major.minor`.
+- The app version has the form `major.minor`, and every update needs a higher one.
 
 ## Steps for a new release
 
