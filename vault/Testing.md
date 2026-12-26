@@ -31,6 +31,7 @@ With helper 1.2, before the pre-release:
 - [x] Holding **Up** updates over Bluetooth
 - [x] It reconnects after the Flipper's Bluetooth was off
 - [x] It connects again after a restart of the helper, without a code
+- [x] The helper with the Windows fixes works on Linux too, after pairing on Windows in between
 
 Good to know: disconnect the Flipper after pairing. The helper probably cannot find it while it is connected.
 

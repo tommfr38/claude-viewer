@@ -73,7 +73,8 @@ To make it stable:
 - [x] Test Bluetooth on Windows, see [[Testing]]
 - [x] Commit the Windows fixes, and replace `helper.py` in the release. The one before could not pair properly on Windows. The tag `v1.2` did not move
 - [x] Say in the README, on the website and in the release notes that Bluetooth works on Windows
-- [ ] Check the new helper once on macOS and Linux. Their steps have not changed, but it has not run there yet
+- [x] Check the new helper once on Linux
+- [ ] Check the new helper once on macOS. Its steps have not changed, but it has not run there yet
 - [x] Add the question and Bluetooth to `GUIDE.md`
 - [ ] Remove "pre-release" from the README, `changelog.md` and the website
 - [ ] Mark v1.2 as the latest release on GitHub
