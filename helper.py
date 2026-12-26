@@ -914,7 +914,8 @@ def connection(port):
 
 def make_file(plan, limits, spent, updated, offset):
     lines = [f"plan {plan}", f"updated {updated + offset}"]
-    lines += [f"spent {money(*spent)}"] if spent else []
+    # The app has room for 15 characters of credits and refuses the whole file if there are more.
+    lines += [f"spent {money(*spent)}"] if spent and len(money(*spent)) <= 15 else []
     lines += [f"limit {name} {pct} {at + offset if at else 0}" for name, pct, at in limits]
     return ("\n".join(lines) + "\nend\n").encode()
 
@@ -932,12 +933,12 @@ def send(port, usage, fetched):
 
 
 def requested(port):
-    """Whether the user asked for an update on the Flipper."""
+    """Whether the user asked for an update on the Flipper, or None if it could not be reached."""
     try:
         with connection(port) as flipper:
             return flipper.take_request()
     except (Problem, OSError):  # busy or just unplugged: the next look may work
-        return False
+        return None
 
 
 # ---- Work in the background ----
@@ -985,8 +986,11 @@ class Worker(threading.Thread):
         if port != self.port:
             self.port, self.sent, self.flipper_problem = port, 0, None
         if port and self.sent and time.time() >= self.next_poll:
-            if requested(port):
+            asked = requested(port)
+            if asked:
                 self.next_fetch = 0
+            elif asked is None and self.wireless:  # out of range: send again, or show why not
+                self.sent = 0
             self.next_poll = time.time() + POLL_S
         # Without a Flipper, one look at Claude Code is enough.
         if time.time() >= self.next_fetch and (port or not self.usage):

@@ -50,6 +50,8 @@ assert make_file("pro", [("Week", 5, 100), ("5-hour", 0, 0)], None, 50, 3600) ==
     b"plan pro\nupdated 3650\nlimit Week 5 3700\nlimit 5-hour 0 0\nend\n"
 )
 assert b"\nspent 7.00 EUR\n" in make_file("max", both, (700, "EUR"), 50, 0)
+assert b"\nspent 10000000.00 IDR\n" in make_file("max", both, (1000000000, "IDR"), 50, 0)
+assert make_file("max", both, (10000000000, "IDR"), 50, 0) == make_file("max", both, None, 50, 0)
 assert [duration(s) for s in (5, 60, 16200, 594000)] == ["<1m", "1m", "4h 30m", "6d 21h"]
 
 
@@ -340,4 +342,18 @@ assert len(sent) == 4
 work = Worker("air")  # Bluetooth was chosen, so a plugged-in cable does not matter
 work.step()
 assert work.port == "air" and sent[-1][0] == "air"
+helper.requested = lambda _: None  # the Flipper cannot be reached
+port[0] = "busy"  # makes sending fail too
+work.next_poll = 0
+work.step()
+assert work.flipper_problem and not work.sent
+port[0] = "x"
+work.step()
+assert work.sent and not work.flipper_problem
+work = Worker()  # over USB, a failed check only means that the port is busy for a moment
+work.step()
+count = len(sent)
+work.next_poll = 0
+work.step()
+assert len(sent) == count and work.sent and not work.flipper_problem
 print("ok")
