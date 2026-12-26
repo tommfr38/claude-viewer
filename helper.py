@@ -45,6 +45,7 @@ RETRY_S = 60  # after Claude Code had a problem
 POLL_S = 3  # between looks for an update request from the Flipper
 FOLDER = "/ext/apps_data/claude_viewer"
 LINUX = sys.platform.startswith("linux")
+WINDOWS = sys.platform == "win32"
 VENV = os.path.expanduser("~/.claude-viewer-helper")  # holds bleak, for Bluetooth
 APP = "/ext/apps/Tools/claude_viewer.fap"
 GUIDE = "github.com/tommfr38/claude-viewer/blob/main/GUIDE.md"
@@ -327,6 +328,7 @@ BLE_ADVERTISED = re.compile("0000308[0-9a-f]-0000-1000-8000-00805f9b34fb")
 BLE_SEND = "19ed82ae-ed21-4c9d-4145-228e62fe0000"
 BLE_RECEIVE = "19ed82ae-ed21-4c9d-4145-228e61fe0000"
 LINUX_PAIR = "press q, then: python3 helper.py --pair"
+WINDOWS_PAIR = "press q, then: py helper.py --pair"
 NOT_EXIST, EXIST = 7, 6  # the protocol's error numbers
 
 
@@ -402,8 +404,8 @@ class Wireless(Flipper):
             self.close()
             raise Problem(
                 "The Bluetooth connection failed",
-                f"Come closer. To pair again, {LINUX_PAIR}"
-                if LINUX
+                f"Come closer. To pair again, {LINUX_PAIR if LINUX else WINDOWS_PAIR}"
+                if LINUX or WINDOWS
                 else "Come closer. If it stays: forget the Flipper in the Bluetooth settings, pair again",
             )
 
@@ -411,6 +413,8 @@ class Wireless(Flipper):
         from bleak import BleakClient, BleakScanner
         from bleak.exc import BleakError
 
+        if WINDOWS:
+            return await self.connect_windows()
         try:
             found = await BleakScanner.discover(5, return_adv=True)
         except (BleakError, OSError):
@@ -434,6 +438,53 @@ class Wireless(Flipper):
         self.client = BleakClient(nearest)
         await self.client.connect()
         await self.client.start_notify(BLE_RECEIVE, self.on_data)
+
+    async def connect_windows(self):
+        """Uses the paired Flipper without looking for it: Windows connects to it by itself, and
+        a connected Flipper cannot be found."""
+        from bleak import BleakClient
+        from bleak.backends.device import BLEDevice
+        from bleak.exc import BleakCharacteristicNotFoundError
+        from winrt.windows.devices.bluetooth import BluetoothConnectionStatus, BluetoothLEDevice
+
+        # Windows keeps a dropped connection reserved for its old client, so that has to go first.
+        await self.release()
+        flippers = []
+        for paired in await windows_paired():
+            device = await BluetoothLEDevice.from_id_async(paired.id)
+            if device:
+                address = ":".join(f"{byte:02X}" for byte in device.bluetooth_address.to_bytes(6, "big"))
+                connected = device.connection_status == BluetoothConnectionStatus.CONNECTED
+                flippers.append((not connected, address, paired.name))
+                device.close()
+        if not flippers:
+            # Connecting anyway would make Windows ask to set up the Flipper, again and again.
+            raise Problem("The Flipper is not paired", f"To pair it, {WINDOWS_PAIR}")
+        for _, address, name in sorted(flippers):  # the connected one first
+            self.received, self.answers = b"", asyncio.Queue()
+            self.client = BleakClient(BLEDevice(address, name, None), timeout=15)
+            try:
+                await self.client.connect()
+            except Exception:  # not in reach, or its Bluetooth is off
+                await self.release()
+                continue
+            try:
+                return await self.client.start_notify(BLE_RECEIVE, self.on_data)
+            except BleakCharacteristicNotFoundError:  # Windows hides it while it is in use
+                await self.release()
+                raise Problem("Another program is using the Flipper", "Close a second helper")
+        raise Problem(
+            "The Flipper does not answer over Bluetooth",
+            "On the Flipper: Settings > Bluetooth > ON, then leave the menu",
+        )
+
+    async def release(self):
+        client, self.client = self.client, None
+        if client:
+            try:
+                await asyncio.wait_for(client.disconnect(), 5)
+            except Exception:
+                pass
 
     def on_data(self, _, data):
         """Collects pieces until a whole message is there: its length, then the message."""
@@ -506,7 +557,109 @@ class Wireless(Flipper):
                 pass
 
 
-# ---- Pairing, only on Linux ----
+# ---- Pairing on Windows ----
+
+# If a program connects to a Flipper that is not paired, Windows shows a message to set it up. That
+# pairing fails as soon as the program disconnects. So the helper pairs first, and asks for the code.
+
+
+async def windows_paired():
+    """The Flippers that are paired with this computer."""
+    from winrt.windows.devices.bluetooth import BluetoothLEDevice
+    from winrt.windows.devices.enumeration import DeviceInformation
+
+    paired = BluetoothLEDevice.get_device_selector_from_pairing_state(True)
+    found = await DeviceInformation.find_all_async_aqs_filter(paired)
+    return [device for device in found if device.name.lower().startswith("flipper")]
+
+
+async def windows_pair(again):
+    from bleak import BleakScanner
+    from winrt.windows.devices.bluetooth import BluetoothLEDevice
+    from winrt.windows.devices.enumeration import (
+        DeviceInformation,
+        DevicePairingKinds,
+        DevicePairingResultStatus,
+    )
+
+    print("\nOn the Flipper, open Settings > Bluetooth, and turn it ON.")
+    if again:
+        print("Also forget all paired devices there. Your other devices then have to pair again too.")
+    print("Then leave the menu, because the setting only takes effect after that.")
+    print("If Windows shows a message to set up the Flipper, do not click it.")
+    await ask_code("Press Enter when that is done: ")
+    for old in await windows_paired():
+        await old.pairing.unpair_async()
+    print("Looking for the Flipper...")
+    found = await BleakScanner.discover(8, return_adv=True)
+    flippers = [
+        (seen.rssi, device)
+        for device, seen in found.values()
+        if any(BLE_ADVERTISED.fullmatch(uuid) for uuid in seen.service_uuids)
+    ]
+    if not flippers:
+        raise Problem("No Flipper found over Bluetooth", "Disconnect it from other devices, and come closer")
+    nearest = max(flippers, key=lambda flipper: flipper[0])[1]
+    address = int(nearest.address.replace(":", ""), 16)
+    device = await BluetoothLEDevice.from_bluetooth_address_async(address)
+    if not device:
+        raise Problem("Windows lost the Flipper", "Try again")
+    loop, kinds = asyncio.get_running_loop(), DevicePairingKinds
+
+    async def answer(args, deferral):
+        try:
+            if args.pairing_kind == kinds.PROVIDE_PIN:
+                args.accept(await ask_code("\nType the code that the Flipper shows: "))
+            elif args.pairing_kind == kinds.CONFIRM_PIN_MATCH:
+                await ask_code(
+                    f"\nDoes the Flipper show {args.pin}? Confirm it there, then press Enter here."
+                    " If it shows something else, press Ctrl+C: "
+                )
+                args.accept()
+            else:
+                if args.pairing_kind == kinds.DISPLAY_PIN:
+                    print(f"\nThe code is {args.pin}")
+                args.accept()
+        finally:
+            deferral.complete()
+
+    def on_request(_, args):  # Windows calls this in a thread of its own
+        asyncio.run_coroutine_threadsafe(answer(args, args.get_deferral()), loop)
+
+    try:
+        information = await DeviceInformation.create_from_id_async(device.device_information.id)
+        custom = information.pairing.custom
+        token = custom.add_pairing_requested(on_request)
+        print(f"Found {nearest.name or 'it'}. Pairing, look at the Flipper...")
+        try:
+            result = await asyncio.wait_for(
+                custom.pair_async(
+                    kinds.PROVIDE_PIN | kinds.CONFIRM_PIN_MATCH | kinds.DISPLAY_PIN | kinds.CONFIRM_ONLY
+                ),
+                90,
+            )
+        except asyncio.TimeoutError:
+            raise Problem("The pairing took too long", "Start again with: py helper.py --pair")
+        finally:
+            custom.remove_pairing_requested(token)
+    finally:
+        device.close()
+    if result.status not in (DevicePairingResultStatus.PAIRED, DevicePairingResultStatus.ALREADY_PAIRED):
+        reason = DevicePairingResultStatus(result.status).name.lower().replace("_", " ")
+        raise Problem(f"The pairing failed: {reason}", "Start again with: py helper.py --pair")
+    print("\nDone! From now on, do not forget the pairing on either side.")
+
+
+def prepare_windows(again):
+    """Pairs the Flipper if it is not paired yet, or again with --pair."""
+    try:
+        if again or not asyncio.run(windows_paired()):
+            asyncio.run(windows_pair(again))
+    except Problem as problem:
+        sys.exit(f"\n{problem.text}\n{problem.hint}".rstrip())
+
+
+# ---- Pairing on Linux ----
 
 # Some Linux desktops fail to pair the Flipper, so the helper can do it as a backup. It talks to
 # BlueZ, the Bluetooth service of Linux, with dbus-fast, which bleak brings along there.
@@ -1090,7 +1243,7 @@ def main():
     parser.add_argument("--once", action="store_true", help="send one update, then stop")
     parser.add_argument("--plain", action="store_true", help="simple text output, for logs")
     parser.add_argument("--wireless", action="store_true", help="use Bluetooth, without asking")
-    if LINUX:
+    if LINUX or WINDOWS:
         parser.add_argument("--pair", action="store_true", help="pair the Flipper over Bluetooth")
     parser.add_argument("--version", action="version", version=f"%(prog)s {VERSION}")
     args = parser.parse_args()
@@ -1098,13 +1251,15 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     terminal = sys.stdin.isatty() and sys.stdout.isatty()
     simple = args.once or args.plain or not terminal or os.environ.get("TERM") == "dumb"
-    pair_again = LINUX and args.pair
+    pair_again = (LINUX or WINDOWS) and args.pair
     if pair_again and not terminal:
         sys.exit("--pair asks questions, so it needs a terminal.")
     if args.wireless or pair_again or not simple and choose_wireless():
         need_bleak(ask=terminal)
         if LINUX and terminal:
             prepare_pairing(pair_again)
+        elif WINDOWS and terminal:
+            prepare_windows(pair_again)
         wireless = Wireless()
     else:
         wireless = None

@@ -49,7 +49,7 @@ It sends new numbers every 5 minutes, and at once when you plug the Flipper in.
 ## Version 1.2 (pre-release)
 
 The app has an about page: press **Left** to open or close it. The helper can also send the numbers
-over Bluetooth, without a cable. **Bluetooth is tested on macOS and Linux, not on Windows.** The stable version is still
+over Bluetooth, without a cable. Bluetooth is tested on macOS, Linux and Windows. The stable version is still
 1.1, which uses USB.
 
 1. Download both files from the
@@ -59,13 +59,16 @@ over Bluetooth, without a cable. **Bluetooth is tested on macOS and Linux, not o
 3. Start the helper and choose **Bluetooth**. On macOS, use the Terminal app and allow Bluetooth when
    asked. The first time, the helper offers to install the free package bleak in its own folder,
    `.claude-viewer-helper` in your home folder.
-4. Pair the Flipper in the Bluetooth settings of your computer if the helper asks for it, and type
-   or confirm the code that the Flipper shows.
+4. On Windows, the helper pairs the Flipper itself: follow its steps, and do not click the Windows
+   message about setting up the Flipper. On macOS and Linux, pair in the Bluetooth settings of your
+   computer if the helper asks for it. Type or confirm the code that the Flipper shows.
 
-Only on Linux, as a backup if pairing in the settings has failed: `python3 helper.py --pair`. The
+To pair again on Windows: `py helper.py --pair`. On Linux, `python3 helper.py --pair` is only a backup if
+pairing in the settings has failed. The
 [guide](GUIDE.md#bluetooth-instead-of-the-cable) explains each step.
 
-With more than one Flipper nearby, the helper uses the one with the strongest signal.
+With more than one Flipper nearby, the helper uses the one with the strongest signal. On Windows, it
+uses the paired one.
 `python3 helper.py --wireless` starts with Bluetooth without asking.
 
 ## On the Flipper

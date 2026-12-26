@@ -269,14 +269,15 @@ for hint in ("Come closer. To pair again, ", "Turn on its Bluetooth. If it is on
 
 
 # Other systems never see the Linux part: no --pair, no questions about pairing.
-def start(linux, *options):
+def start(linux, *options, windows=False):
     """Returns what main() did when Bluetooth was chosen."""
     did, real = [], dict(vars(helper))
     terminal = type("Terminal", (), {"isatty": lambda self: True, "write": lambda self, _: None})()
     system = sys.argv, sys.stdin, sys.stdout, sys.stderr
-    helper.LINUX = linux
+    helper.LINUX, helper.WINDOWS = linux, windows
     helper.need_bleak = lambda ask: did.append("bleak")
     helper.prepare_pairing = lambda again: did.append(("pairing", again))
+    helper.prepare_windows = lambda again: did.append(("windows", again))
     helper.Wireless = lambda: "air"
     helper.live = lambda port: did.append(port)
     os.environ["TERM"] = "xterm"
@@ -295,6 +296,8 @@ assert start(True, "--wireless") == ["bleak", ("pairing", False), "air"]
 assert start(True, "--pair") == ["bleak", ("pairing", True), "air"]
 assert start(False, "--wireless") == ["bleak", "air"]
 assert start(False, "--pair") == ["refused"]
+assert start(False, "--wireless", windows=True) == ["bleak", ("windows", False), "air"]
+assert start(False, "--pair", windows=True) == ["bleak", ("windows", True), "air"]
 
 
 # The worker: sends new numbers once, again after replugging, and keeps trying after a problem.

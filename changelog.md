@@ -2,7 +2,9 @@ v1.2 pre-release:
 about page: press Left in the app
 the helper asks at the start whether to connect with USB or Bluetooth
 on Linux, the helper can pair the Flipper as a backup if the settings fail: --pair
-Bluetooth is tested on macOS and Linux, not on Windows
+on Windows, the helper pairs the Flipper itself and asks for the code
+on Windows, the helper finds the Flipper again after its Bluetooth was off
+Bluetooth is tested on macOS, Linux and Windows
 
 v1.1:
 never dim: press Down to keep the screen lit while the app is open

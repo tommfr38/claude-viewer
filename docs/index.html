@@ -79,14 +79,15 @@
 
       <section class="wrap" id="bluetooth">
         <h2>Bluetooth (1.2 pre-release)</h2>
-        <p>The new helper can send your numbers without a cable, and the app has an about page on <strong>Left</strong>. <strong>Bluetooth is tested on macOS and Linux, not on Windows yet.</strong> The stable version is still 1.1, which uses USB.</p>
+        <p>The new helper can send your numbers without a cable, and the app has an about page on <strong>Left</strong>. Bluetooth is tested on macOS, Linux and Windows. The stable version is still 1.1, which uses USB.</p>
         <ol class="list">
           <li>Install as above, but with these two files.</li>
           <li>On the Flipper, turn on <strong>Settings &gt; Bluetooth</strong>, and disconnect it from other devices.</li>
           <li>Start the helper and choose <strong>Bluetooth</strong>. On macOS, use the Terminal app and allow Bluetooth when asked.</li>
-          <li>If the Flipper is not paired yet, add it in the Bluetooth settings of your computer. Type or confirm the code that the Flipper shows.</li>
+          <li><strong>Windows:</strong> the helper pairs the Flipper itself. Follow its steps, type the code that the Flipper shows, and do not click the Windows message about setting up the Flipper.</li>
+          <li><strong>macOS and Linux:</strong> if the Flipper is not paired yet, add it in the Bluetooth settings of your computer. Type or confirm the code that the Flipper shows.</li>
         </ol>
-        <p><strong>Backup for Linux:</strong> only if adding the Flipper in the settings has failed, let the helper pair it with <code>python3 helper.py --pair</code>. You never need this on Windows or macOS. <a href="https://github.com/tommfr38/claude-viewer/blob/main/GUIDE.md#bluetooth-instead-of-the-cable">How it works &#8599;</a></p>
+        <p><strong>Backup for Linux:</strong> only if adding the Flipper in the settings has failed, let the helper pair it with <code>python3 helper.py --pair</code>. You never need this on macOS. <a href="https://github.com/tommfr38/claude-viewer/blob/main/GUIDE.md#bluetooth-instead-of-the-cable">How it works &#8599;</a></p>
         <p class="actions">
           <a class="btn" href="https://github.com/tommfr38/claude-viewer/releases/download/v1.2/claude_viewer.fap">download app 1.2 pre-release</a>
           <a class="btn" href="https://github.com/tommfr38/claude-viewer/releases/download/v1.2/helper.py">download helper 1.2 pre-release</a>

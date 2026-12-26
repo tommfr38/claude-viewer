@@ -76,7 +76,10 @@ New in helper 1.2. It works with older versions of the app too, because the app 
 - When Bluetooth is chosen, a plugged-in cable is not used.
 - It uses the Flipper's own Bluetooth serial service, the same one as its phone app. The messages are protobuf.
 - It needs the package `bleak`, which goes into its own folder: `~/.claude-viewer-helper`.
-- On Linux, the helper asks to pair in the settings first. If that fails, it can pair by itself, with `p` or `--pair`. It talks to BlueZ over D-Bus. Other systems never show this.
+- On Linux, the helper asks to pair in the settings first. If that fails, it can pair by itself, with `p` or `--pair`. It talks to BlueZ over D-Bus. macOS never shows this.
+- On Windows, the helper always pairs by itself, and again with `--pair`. If a program connects to a Flipper that is not paired, Windows shows a message to set it up, and that pairing fails as soon as the program disconnects.
+- On Windows, the helper does not look for the Flipper, but goes straight to the paired one. Windows connects to it by itself, and a connected Flipper cannot be found.
+- Windows lets only one program use the Flipper's serial service. A dropped connection stays reserved until the helper releases it.
 - The connection stays open, because it is slow to make.
 - With more than one Flipper nearby, it uses the strongest signal.
 

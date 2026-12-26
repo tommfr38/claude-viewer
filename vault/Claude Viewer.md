@@ -18,7 +18,7 @@ A Flipper Zero app that shows Claude plan limits, reset countdowns and the credi
 | Pre-release | 1.2: app 1.2 with an about page, helper 1.2 with Bluetooth |
 | macOS | USB and Bluetooth work |
 | Linux | USB and Bluetooth work |
-| Windows | USB works, Bluetooth not tested |
+| Windows | USB and Bluetooth work |
 | Repo | Public since 2026-12-25 |
 
 ## Next steps
@@ -32,7 +32,8 @@ A Flipper Zero app that shows Claude plan limits, reset countdowns and the credi
 - [x] Publish 1.2 as a pre-release
 - [x] Check the about page on the Flipper
 - [x] Test Bluetooth on Linux
-- [ ] Test Bluetooth on Windows, see [[Testing]]
+- [x] Test Bluetooth on Windows, see [[Testing]]
+- [x] Release the helper with the Windows fixes
 - [ ] Then make 1.2 the stable release
 - [x] Follow the qFlipper steps in `GUIDE.md` once, to check them
 

@@ -34,12 +34,30 @@ With helper 1.2, before the pre-release:
 
 Good to know: disconnect the Flipper after pairing. The helper probably cannot find it while it is connected.
 
+## Bluetooth on Windows 11, 2026-12-26
+
+With Python 3.14, bleak 3.1.0 and the fixed helper, which replaced the first one of 1.2:
+
+- [x] Helper tests pass
+- [x] `bleak` installs from the helper
+- [x] `--pair` asks for the code and pairs, without the message from Windows
+- [x] The first update takes about 4 seconds
+- [x] `r` updates
+- [x] Holding **Up** updates
+- [x] It reconnects after the Flipper's Bluetooth was off
+- [x] It connects again after a restart of the helper, without a code
+
+Good to know:
+
+- On the Flipper, a change of the Bluetooth setting only takes effect after leaving the menu.
+- If Windows and Linux are on the same computer, they share one Bluetooth adapter, but not the pairing. Pairing on one probably breaks it on the other.
+
 ## Bluetooth on Linux and Windows: what may go wrong
 
 - [ ] Linux: the code prompt needs a desktop that shows it. Without one, pair with `bluetoothctl` first
 - [x] Linux: the `bluetooth` service must be running. It was off on Arch: `sudo systemctl enable --now bluetooth`
-- [ ] Windows: it may be necessary to pair in the Bluetooth settings first
-- [ ] Windows: `bleak` installs with the Python in use
+- [x] Windows: it is necessary to pair first. The helper does that now
+- [x] Windows: `bleak` installs with the Python in use
 
 ## Linux (Arch), 2026-12-25
 
@@ -103,3 +121,6 @@ Good to know: `py helper.py` follows the first line of the script (`python3`), s
 | 2026-12-26 | macOS | Started from the Claude app, macOS stopped the helper as soon as it used Bluetooth, without a message | None (exit code 250) | In 1.2 it says to use the Terminal app. The cause is in the Claude app |
 | 2026-12-26 | Linux (KDE) | Pairing in KDE's Bluetooth window failed twice, before the helper was used | The setup of Flipper Esmer has failed | Not a helper problem. Pairing with `bluetoothctl` worked |
 | 2026-12-26 | Linux | After the pairing was probably removed on the Flipper only, it dropped every connection after less than a second | No Flipper found over Bluetooth | Pairing again on both sides fixed it. The helper can do that with `--pair` |
+| 2026-12-26 | Windows | The helper connected without pairing, again and again. Each time Windows asked to set up the Flipper, and the code stopped working | Tap to set up Flipper Esmer | In 1.2, with the replaced `helper.py`. The helper pairs first |
+| 2026-12-26 | Windows | After the Flipper's Bluetooth was off, the helper did not find it again, because Windows had already connected to it | No Flipper found over Bluetooth | In 1.2, with the replaced `helper.py`. It goes straight to the paired Flipper |
+| 2026-12-26 | Windows | The helper kept a dropped connection reserved, which blocked every new one | None | In 1.2, with the replaced `helper.py`. It releases the old connection first |
