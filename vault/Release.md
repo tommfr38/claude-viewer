@@ -81,6 +81,8 @@ Done to make it stable:
 - [x] Remove "pre-release" from the README, `changelog.md` and the website
 - [x] Mark v1.2 as the latest release on GitHub
 
+On 2026-12-27, `helper.py` in the release was replaced again, without a new version number. On Linux, `p` in the live view pairs again, and lost Bluetooth connections show up sooner. The tag `v1.2` did not move, so its source download does not have this.
+
 ## App catalog
 
 Pull request 1525, "Add Claude Viewer 1.2 (Tools)", is open since 2026-12-25: https://github.com/flipperdevices/flipper-application-catalog/pull/1525

@@ -116,11 +116,7 @@ When the helper says **up to date over Bluetooth**, you are done. You only pair 
 
 1. When you choose Bluetooth and the Flipper is not paired yet, the helper asks you to add it in the settings. If that failed, type **p** and press Enter.
 
-   Did it work before, and does the connection fail now? Press **q**, then start the helper like this:
-
-   ```
-   python3 helper.py --pair
-   ```
+   Did it work before, and does the connection fail now? Press **p** in the helper while it shows the error.
 
 2. On the Flipper, in **Settings > Bluetooth**, forget all paired devices. Then press Enter on the computer. Your other devices then have to pair with the Flipper again too.
 3. Type or confirm the code that the Flipper shows.
@@ -137,10 +133,10 @@ After pairing, do not forget the pairing on only one side. The Flipper then drop
 
 ### Windows and Linux on the same computer
 
-Both systems use the same Bluetooth adapter, but each one keeps its own pairing. Pairing the Flipper in one system can therefore break the pairing in the other. If the connection fails after you switch, press **q** and pair again:
+Both systems use the same Bluetooth adapter, but each one keeps its own pairing. Pairing the Flipper in one system can therefore break the pairing in the other. If the connection fails after you switch, pair again:
 
-- Windows: `py helper.py --pair`
-- Linux: `python3 helper.py --pair`
+- Windows: press **q**, then run `py helper.py --pair`
+- Linux: press **p** in the helper
 
 If you switch often, the USB cable is easier, because it needs no pairing.
 

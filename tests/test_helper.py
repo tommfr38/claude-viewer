@@ -266,7 +266,7 @@ assert not pairing([True], [])
 assert not pairing([False, True], [""])  # paired in the settings
 assert pairing([False], ["P"]) and pairing([False, False], ["", "p"])
 assert pairing([], [], again=True)
-for hint in ("Come closer. To pair again, ", "Turn on its Bluetooth. If it is on, "):
+for hint in ("Come closer. To pair again, ", "Turn on its Bluetooth. To pair again, "):
     assert len("  > " + hint + helper.LINUX_PAIR) <= 80
 
 
@@ -300,6 +300,40 @@ assert start(False, "--wireless") == ["bleak", "air"]
 assert start(False, "--pair") == ["refused"]
 assert start(False, "--wireless", windows=True) == ["bleak", ("windows", False), "air"]
 assert start(False, "--pair", windows=True) == ["bleak", ("windows", True), "air"]
+
+
+# "p" in the live view: only on Linux, only over Bluetooth, and only while it fails.
+def pair_key(linux, port, problem):
+    real, helper.LINUX = helper.LINUX, linux
+    try:
+        return "p pair again" in view(usage=usage, port=port, flipper_problem=problem)
+    finally:
+        helper.LINUX = real
+
+
+lost = Problem("No Flipper found over Bluetooth")
+assert pair_key(True, air, lost)
+assert not pair_key(False, air, lost)
+assert not pair_key(True, "x", lost) and not pair_key(True, air, None)
+
+
+# After "p", the helper pairs and comes back to the live view.
+views, paired = [True, True, False], []
+real = dict(vars(helper))
+helper.LINUX = helper.WINDOWS = False
+helper.choose_wireless = lambda: False
+helper.termios = True
+helper.live = lambda port: views.pop(0)
+helper.pair_from_view = lambda: paired.append(1)
+terminal = type("Terminal", (), {"isatty": lambda self: True, "write": lambda self, _: None})()
+system = sys.argv, sys.stdin, sys.stdout
+sys.argv, sys.stdin, sys.stdout = ["helper.py"], terminal, terminal
+try:
+    helper.main()
+finally:
+    sys.argv, sys.stdin, sys.stdout = system
+    vars(helper).update(real)
+assert not views and len(paired) == 2
 
 
 # The worker: sends new numbers once, again after replugging, and keeps trying after a problem.

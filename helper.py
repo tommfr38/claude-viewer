@@ -327,7 +327,7 @@ class Flipper:
 BLE_ADVERTISED = re.compile("0000308[0-9a-f]-0000-1000-8000-00805f9b34fb")
 BLE_SEND = "19ed82ae-ed21-4c9d-4145-228e62fe0000"
 BLE_RECEIVE = "19ed82ae-ed21-4c9d-4145-228e61fe0000"
-LINUX_PAIR = "press q, then: python3 helper.py --pair"
+LINUX_PAIR = 'press "p"'  # in the live view, see Worker.can_pair
 WINDOWS_PAIR = "press q, then: py helper.py --pair"
 NOT_EXIST, EXIST = 7, 6  # the protocol's error numbers
 
@@ -380,6 +380,7 @@ class Wireless(Flipper):
         self.loop = asyncio.new_event_loop()
         threading.Thread(target=self.loop.run_forever, daemon=True).start()
         self.client = None
+        self.running = None  # the Bluetooth work that wait() waits for
         self.received = b""
         self.answers = None
         self.last_id = 0
@@ -396,6 +397,7 @@ class Wireless(Flipper):
     def wait(self, work, seconds):
         """Runs Bluetooth work in its own thread and turns every failure into a Problem."""
         future = asyncio.run_coroutine_threadsafe(asyncio.wait_for(work, seconds), self.loop)
+        self.running = future
         try:
             return future.result(seconds + 5)
         except Problem:
@@ -429,7 +431,7 @@ class Wireless(Flipper):
         if not flippers:
             raise Problem(
                 "No Flipper found over Bluetooth",
-                f"Turn on its Bluetooth. If it is on, {LINUX_PAIR}"
+                f"Turn on its Bluetooth. To pair again, {LINUX_PAIR}"
                 if LINUX
                 else "On the Flipper: Settings > Bluetooth > ON. Disconnect it from other devices",
             )
@@ -545,6 +547,11 @@ class Wireless(Flipper):
 
     def has_app(self):
         return self.size(APP) is not None
+
+    def cancel(self):
+        """Stops the work that is going on, so that pairing does not have to wait for it."""
+        if self.running:
+            self.running.cancel()
 
     def close(self):
         """Linux would keep the connection after the helper ends, and the Flipper stays busy."""
@@ -908,6 +915,16 @@ def prepare_pairing(again):
         sys.exit(f"\n{problem.text}\n{problem.hint}".rstrip())
 
 
+def pair_from_view():
+    """Pairs again after "p" in the live view, which comes back afterwards."""
+    need_service()
+    try:
+        asyncio.run(pair())
+    except Problem as problem:
+        print(f"\n{problem.text}\n{problem.hint}".rstrip())
+        input("Press Enter to go back: ")
+
+
 def connection(port):
     return port if isinstance(port, Wireless) else Flipper(port)
 
@@ -964,6 +981,10 @@ class Worker(threading.Thread):
         self.sent = 0
         self.has_app = True
         self.flipper_problem = None
+
+    def can_pair(self):
+        """Whether "p" pairs the Flipper again. Only on Linux, and only if Bluetooth fails."""
+        return LINUX and isinstance(self.port, Wireless) and bool(self.flipper_problem)
 
     def refresh(self):
         self.next_fetch = 0
@@ -1099,7 +1120,8 @@ def screen(work, now, width):
         lines.append(paint(f"  Next update in {left // 60}:{left % 60:02}", "dim"))
     elif work.usage:
         lines.append(paint(f"  Read at {time.strftime('%H:%M', time.localtime(work.fetched))}", "dim"))
-    lines.append(f"  {paint('r', 'bold')} update now   {paint('q', 'bold')} quit")
+    pair_key = f"{paint('p', 'bold')} pair again   " if work.can_pair() else ""
+    lines.append(f"  {paint('r', 'bold')} update now   {pair_key}{paint('q', 'bold')} quit")
     return [clip(line, width) for line in lines]
 
 
@@ -1118,6 +1140,8 @@ def key(wait):
 
 
 def live(wireless):
+    """Shows the live view until the user quits. Returns whether to pair the Flipper again."""
+    pair_again = False
     work = Worker(wireless)
     work.start()
     old = None
@@ -1136,6 +1160,9 @@ def live(wireless):
             pressed = key(0.25)
             if pressed in ("q", "\x03"):
                 break
+            if pressed == "p" and work.can_pair():
+                pair_again = True
+                break
             if pressed in ("r", "\r", "\n") and not work.fetching:
                 work.refresh()
     except KeyboardInterrupt:
@@ -1146,8 +1173,13 @@ def live(wireless):
         if old:
             termios.tcsetattr(sys.stdin, termios.TCSADRAIN, old)
         work.stopping = True
-        if work.sending:
+        if pair_again:
+            wireless.cancel()
+            work.join(10)
+            wireless.close()
+        elif work.sending:
             work.join(10)  # let the Flipper finish its file
+    return pair_again
 
 
 def plain(once, wireless):
@@ -1165,7 +1197,8 @@ def plain(once, wireless):
             text = "Sent: " + ", ".join(parts)
         except Problem as error:
             problem = error
-            text = error.text + (f". {error.hint}" if error.hint else "")
+            hint = error.hint.replace(LINUX_PAIR, "run: python3 helper.py --pair")  # no keys here
+            text = error.text + (f". {hint}" if hint else "")
         print(time.strftime("%H:%M"), text, flush=True)
         if once:
             return 1 if problem else 0
@@ -1271,7 +1304,8 @@ def main():
             need_pyserial(ask=terminal)
     if simple:
         return plain(args.once, wireless)
-    return live(wireless)
+    while live(wireless):
+        pair_from_view()
 
 
 if __name__ == "__main__":
