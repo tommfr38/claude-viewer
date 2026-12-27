@@ -109,19 +109,14 @@ py helper.py --pair
 
 When the helper says **up to date over Bluetooth**, you are done. You only pair once.
 
-### Backup for Linux: let the helper pair
+### Backup for Linux: press p in the helper
 
-> **Only use this if adding the Flipper in Settings > Bluetooth has failed.** It is a backup, not a normal
-> step. On macOS, the helper does not show it, and you never need it.
+> **Only use this if adding the Flipper in Settings > Bluetooth has failed, or if the connection fails later.**
+> On macOS, the helper does not show it, and you never need it.
 
-1. When you choose Bluetooth and the Flipper is not paired yet, the helper asks you to add it in the settings. If that failed, type **p** and press Enter.
-
-   Did it work before, and does the connection fail now? Press **p** in the helper while it shows the error.
-
-2. On the Flipper, in **Settings > Bluetooth**, forget all paired devices. Then press Enter on the computer. Your other devices then have to pair with the Flipper again too.
-3. Type or confirm the code that the Flipper shows.
-
-The helper tests the connection, says **Done!** and then starts by itself.
+1. Start the helper and choose **2** for Bluetooth. When it shows that the connection fails, press **p**. The pairing starts right away.
+2. Type or confirm the code that the Flipper shows. The helper tests the connection and goes back to your numbers.
+3. If the pairing fails, forget all paired devices on the Flipper, in **Settings > Bluetooth**. Then press **p** again. Your other devices then have to pair with the Flipper again too.
 
 ### If pairing fails on macOS
 

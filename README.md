@@ -59,7 +59,7 @@ The helper can send the numbers without a cable. This is tested on macOS, Linux 
    `.claude-viewer-helper` in your home folder.
 3. On Windows, the helper pairs the Flipper itself: follow its steps, and do not click the Windows
    message about setting up the Flipper. On macOS and Linux, pair in the Bluetooth settings of your
-   computer if the helper asks for it. Type or confirm the code that the Flipper shows.
+   computer. Type or confirm the code that the Flipper shows.
 
 To pair again on Windows: `py helper.py --pair`. On Linux, press **p** in the helper when the
 connection fails, or if pairing in the settings has failed. The

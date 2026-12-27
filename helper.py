@@ -327,7 +327,7 @@ class Flipper:
 BLE_ADVERTISED = re.compile("0000308[0-9a-f]-0000-1000-8000-00805f9b34fb")
 BLE_SEND = "19ed82ae-ed21-4c9d-4145-228e62fe0000"
 BLE_RECEIVE = "19ed82ae-ed21-4c9d-4145-228e61fe0000"
-LINUX_PAIR = 'press "p"'  # in the live view, see Worker.can_pair
+LINUX_PAIR = 'To retry pairing, press "p"'  # in the live view, see Worker.can_pair
 WINDOWS_PAIR = "press q, then: py helper.py --pair"
 NOT_EXIST, EXIST = 7, 6  # the protocol's error numbers
 
@@ -380,6 +380,7 @@ class Wireless(Flipper):
         self.loop = asyncio.new_event_loop()
         threading.Thread(target=self.loop.run_forever, daemon=True).start()
         self.client = None
+        self.not_paired = None  # on Linux, the Problem to show after pairing has failed
         self.running = None  # the Bluetooth work that wait() waits for
         self.received = b""
         self.answers = None
@@ -406,8 +407,10 @@ class Wireless(Flipper):
             self.close()
             raise Problem(
                 "The Bluetooth connection failed",
-                f"Come closer. To pair again, {LINUX_PAIR if LINUX else WINDOWS_PAIR}"
-                if LINUX or WINDOWS
+                LINUX_PAIR
+                if LINUX
+                else f"Come closer. To pair again, {WINDOWS_PAIR}"
+                if WINDOWS
                 else "Come closer. If it stays: forget the Flipper in the Bluetooth settings, pair again",
             )
 
@@ -417,6 +420,11 @@ class Wireless(Flipper):
 
         if WINDOWS:
             return await self.connect_windows()
+        # Without a pairing, connecting makes Linux pair, and the desktop asks for the code. Only
+        # once: the question would come back again and again.
+        paired = not LINUX or await is_paired()
+        if not paired and self.not_paired:
+            raise self.not_paired
         try:
             found = await BleakScanner.discover(5, return_adv=True)
         except (BleakError, OSError):
@@ -431,15 +439,18 @@ class Wireless(Flipper):
         if not flippers:
             raise Problem(
                 "No Flipper found over Bluetooth",
-                f"Turn on its Bluetooth. To pair again, {LINUX_PAIR}"
+                f"Turn on its Bluetooth. {LINUX_PAIR}"
                 if LINUX
                 else "On the Flipper: Settings > Bluetooth > ON. Disconnect it from other devices",
             )
         nearest = max(flippers, key=lambda flipper: flipper[0])[1]
         self.received, self.answers = b"", asyncio.Queue()
         self.client = BleakClient(nearest)
+        if not paired:
+            self.not_paired = Problem("The Flipper is not paired", LINUX_PAIR)
         await self.client.connect()
         await self.client.start_notify(BLE_RECEIVE, self.on_data)
+        self.not_paired = None
 
     async def connect_windows(self):
         """Uses the paired Flipper without looking for it: Windows connects to it by itself, and
@@ -676,21 +687,29 @@ TURN_ON = ["sudo", "systemctl", "enable", "--now", "bluetooth"]
 
 
 async def ask_code(text):
-    """Like input(), but Bluetooth goes on meanwhile, and Ctrl+C does not wait for Enter."""
+    """Like input(), but Bluetooth goes on meanwhile, and nothing keeps reading after a failure."""
     loop, answer = asyncio.get_running_loop(), asyncio.Queue()
+    if not termios:  # Windows cannot wait for the keyboard this way
 
-    def read():
-        try:
-            line = input(text)
-        except EOFError:
-            line = ""
-        try:
-            loop.call_soon_threadsafe(answer.put_nowait, line)
-        except RuntimeError:  # stopped in the meantime
-            pass
+        def read():
+            try:
+                line = input(text)
+            except EOFError:
+                line = ""
+            try:
+                loop.call_soon_threadsafe(answer.put_nowait, line)
+            except RuntimeError:  # stopped in the meantime
+                pass
 
-    threading.Thread(target=read, daemon=True).start()
-    return (await answer.get()).strip()
+        threading.Thread(target=read, daemon=True).start()
+        return (await answer.get()).strip()
+    keyboard = sys.stdin.fileno()
+    print(text, end="", flush=True)
+    loop.add_reader(keyboard, lambda: answer.put_nowait(os.read(keyboard, 1024)))
+    try:
+        return (await answer.get()).decode(errors="replace").strip()
+    finally:
+        loop.remove_reader(keyboard)
 
 
 def pairing_agent():
@@ -793,7 +812,15 @@ class BlueZ:
         for path, state in adapters.items():
             if state.get("Powered"):
                 return path
-        raise Problem("Bluetooth is off", f"Turn it on in the settings, or run: {' '.join(TURN_ON)}")
+        raise Problem("Bluetooth is off on this computer", 'To turn it on, press "p"')
+
+    async def power_on(self):
+        """Turns the adapter on, like the switch in the settings."""
+        from dbus_fast import Variant
+
+        on = BLUEZ_ADAPTER, "Powered", Variant("b", True)
+        for path in await self.objects(BLUEZ_ADAPTER):
+            await self.call(path, "org.freedesktop.DBus.Properties", "Set", "ssv", *on)
 
     async def flippers(self):
         return {
@@ -822,7 +849,7 @@ class BlueZ:
         finally:
             await self.call(adapter, BLUEZ_ADAPTER, "StopDiscovery")
         raise Problem(
-            "No Flipper found over Bluetooth", "On the Flipper: Settings > Bluetooth > ON. Come closer"
+            "No Flipper found over Bluetooth", f"Turn on its Bluetooth. {LINUX_PAIR}"
         )
 
     async def disconnect(self, path):
@@ -850,9 +877,6 @@ async def pair():
 
     async with BlueZ() as bluez:
         adapter = await bluez.adapter()
-        print("\nOn the Flipper, open Settings > Bluetooth. Leave it ON, and forget all paired devices.")
-        print("Your other devices then have to pair with the Flipper again too.")
-        await ask_code("Press Enter when that is done: ")
         bluez.bus.export(BLUEZ_AGENT, pairing_agent())
         manager = "org.bluez.AgentManager1"
         await bluez.call(
@@ -878,51 +902,64 @@ async def pair():
             await bluez.call(path, BLUEZ_DEVICE, "Connect", seconds=30)
             await asyncio.sleep(4)
             if not (await bluez.flippers()).get(path, {}).get("Connected"):
-                raise Problem("The Flipper drops the connection", "Start again with: python3 helper.py --pair")
+                raise Problem("The Flipper drops the connection")
         finally:
             await bluez.disconnect(path)
         print("\nDone! From now on, do not forget the pairing on either side.")
 
 
 def need_service():
-    """Offers to start the Bluetooth service, which is off by default on Arch, for example."""
+    """Offers to start the Bluetooth service, which is off by default on Arch, for example. Returns
+    whether it was off."""
     try:
         if subprocess.call(["systemctl", "is-active", "--quiet", "bluetooth"]) == 0:
-            return
+            return False
     except OSError:  # a Linux without systemd
-        return
+        return False
     print("The Bluetooth service of this computer is off.")
     question = "Turn it on, now and after every restart? This asks for your password. [Y/n] "
     if input(question).strip().lower() in ("", "y", "yes"):
         subprocess.call(TURN_ON)
+        time.sleep(1)  # until the adapter is there
+    return True
 
 
-def prepare_pairing(again):
-    """Makes sure that the Flipper is paired: in the settings, or here if that has failed."""
-    need_service()
+async def is_off():
+    """Turns Bluetooth on if it is off. Returns whether it was off."""
+    async with BlueZ() as bluez:
+        try:
+            await bluez.adapter()
+            return False
+        except Problem:
+            await bluez.power_on()
+            await asyncio.sleep(1)
+            await bluez.adapter()
+            return True
+
+
+def pair_from_view(wireless):
+    """The pairing screen, after "p" in the live view, which comes back afterwards."""
+    sys.stdout.write("\x1b[?1049h\x1b[H\x1b[J")  # own screen
+    print(f"\n  {paint('Claude Viewer', 'orange')}{paint('  pairing', 'dim')}\n")
+    print("Leave Bluetooth ON on the Flipper. It shows a code in a moment.")
     try:
-        while not again:
-            if asyncio.run(is_paired()):
-                return
-            print("\nThe Flipper is not paired with this computer yet.")
-            print("  1. On the Flipper, turn on Settings > Bluetooth.")
-            print("  2. On this computer, open Settings > Bluetooth, and add the Flipper there.")
-            print("  3. If a code appears, type or confirm it.")
-            answer = input("Press Enter when it is paired. Only if that failed, type p: ")
-            again = answer.strip().lower() == "p"
+        was_off = need_service()
+        was_off = asyncio.run(is_off()) or was_off
+        if was_off and asyncio.run(is_paired()):
+            return  # Bluetooth was the only problem
         asyncio.run(pair())
+        wireless.not_paired = None
     except Problem as problem:
-        sys.exit(f"\n{problem.text}\n{problem.hint}".rstrip())
-
-
-def pair_from_view():
-    """Pairs again after "p" in the live view, which comes back afterwards."""
-    need_service()
-    try:
-        asyncio.run(pair())
-    except Problem as problem:
-        print(f"\n{problem.text}\n{problem.hint}".rstrip())
-        input("Press Enter to go back: ")
+        if "Bluetooth" in problem.text:  # it is off, here or on the Flipper
+            wireless.not_paired = problem
+        else:
+            wireless.not_paired = Problem(
+                f"Pairing failed: {problem.text}",
+                'On the Flipper, forget all paired devices. Then press "p"',
+            )
+    finally:
+        sys.stdout.write("\x1b[?1049l")
+        sys.stdout.flush()
 
 
 def connection(port):
@@ -983,8 +1020,11 @@ class Worker(threading.Thread):
         self.flipper_problem = None
 
     def can_pair(self):
-        """Whether "p" pairs the Flipper again. Only on Linux, and only if Bluetooth fails."""
-        return LINUX and isinstance(self.port, Wireless) and bool(self.flipper_problem)
+        """Whether "p" pairs the Flipper. Only on Linux, and only if Bluetooth fails, or while it
+        waits for the first pairing: not every desktop asks for the code."""
+        if not LINUX or not isinstance(self.port, Wireless) or self.sent:
+            return False
+        return bool(self.flipper_problem or self.port.not_paired)
 
     def refresh(self):
         self.next_fetch = 0
@@ -1102,7 +1142,8 @@ def screen(work, now, width):
     elif work.sent:
         status(good, "Flipper", "up to date" + (" over Bluetooth" if by_air else ""))
     elif by_air and work.sending:
-        status(wait, "Flipper", "connecting. Type the code it shows, if you are asked")
+        hint = 'No question for the code? Press "p"' if work.can_pair() else ""
+        status(wait, "Flipper", "connecting. Type the code it shows, if you are asked", hint)
     else:
         status(wait, "Flipper", "connected" if not work.usage else "sending")
 
@@ -1120,7 +1161,7 @@ def screen(work, now, width):
         lines.append(paint(f"  Next update in {left // 60}:{left % 60:02}", "dim"))
     elif work.usage:
         lines.append(paint(f"  Read at {time.strftime('%H:%M', time.localtime(work.fetched))}", "dim"))
-    pair_key = f"{paint('p', 'bold')} pair again   " if work.can_pair() else ""
+    pair_key = f"{paint('p', 'bold')} pair   " if work.can_pair() else ""
     lines.append(f"  {paint('r', 'bold')} update now   {pair_key}{paint('q', 'bold')} quit")
     return [clip(line, width) for line in lines]
 
@@ -1175,6 +1216,7 @@ def live(wireless):
         work.stopping = True
         if pair_again:
             wireless.cancel()
+            work.wake.set()  # it may be waiting for the next try
             work.join(10)
             wireless.close()
         elif work.sending:
@@ -1197,7 +1239,7 @@ def plain(once, wireless):
             text = "Sent: " + ", ".join(parts)
         except Problem as error:
             problem = error
-            hint = error.hint.replace(LINUX_PAIR, "run: python3 helper.py --pair")  # no keys here
+            hint = error.hint.replace(LINUX_PAIR, "To pair, run: python3 helper.py --pair")  # no keys here
             text = error.text + (f". {hint}" if hint else "")
         print(time.strftime("%H:%M"), text, flush=True)
         if once:
@@ -1293,11 +1335,11 @@ def main():
         sys.exit("--pair asks questions, so it needs a terminal.")
     if args.wireless or pair_again or not simple and choose_wireless():
         need_bleak(ask=terminal)
-        if LINUX and terminal:
-            prepare_pairing(pair_again)
-        elif WINDOWS and terminal:
+        if WINDOWS and terminal:
             prepare_windows(pair_again)
         wireless = Wireless()
+        if LINUX and pair_again:
+            pair_from_view(wireless)
     else:
         wireless = None
         if not termios:
@@ -1305,7 +1347,7 @@ def main():
     if simple:
         return plain(args.once, wireless)
     while live(wireless):
-        pair_from_view()
+        pair_from_view(wireless)
 
 
 if __name__ == "__main__":
