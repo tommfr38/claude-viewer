@@ -10,7 +10,7 @@ A Flipper Zero app that shows Claude plan limits, reset countdowns and the credi
 - [[Testing]]: results on each system, what is not checked yet, and problems found
 - [[Release]]: every version, the app catalog, and the steps for a new release
 
-## Status on 2026-12-26
+## Status on 2026-12-29
 
 | Item | Status |
 |---|---|
@@ -20,11 +20,10 @@ A Flipper Zero app that shows Claude plan limits, reset countdowns and the credi
 | Windows | USB and Bluetooth work |
 | Repo | Public since 2026-12-25 |
 | Website | Live, describes 1.2 |
-| Flipper's app catalog | Not in it yet. Pull request 1525 for app 1.2 waits for a review |
+| Flipper's app catalog | Accepted on 2026-12-29 with app 1.2, see [[Release]] |
 
 ## Open
 
-- [ ] Wait for the review of the app catalog pull request, see [[Release]]
 - [ ] A few small checks, see "Not checked yet" in [[Testing]]
 
 ## Done
@@ -42,6 +41,7 @@ A Flipper Zero app that shows Claude plan limits, reset countdowns and the credi
 - [x] Release the helper with the Windows fixes
 - [x] Make 1.2 the stable release
 - [x] Update the app catalog pull request to 1.2
+- [x] Get the app into the app catalog
 - [x] Follow the qFlipper steps in `GUIDE.md` once, to check them
 
 ## Links

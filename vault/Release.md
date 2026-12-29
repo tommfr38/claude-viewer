@@ -85,16 +85,14 @@ On 2026-12-27, `helper.py` in the release was replaced again, without a new vers
 
 ## App catalog
 
-Pull request 1525, "Add Claude Viewer 1.2 (Tools)", is open since 2026-12-25: https://github.com/flipperdevices/flipper-application-catalog/pull/1525
+App 1.2 was accepted on 2026-12-29. Pull request 1525, "Add Claude Viewer 1.2 (Tools)", was open since 2026-12-25 and is merged: https://github.com/flipperdevices/flipper-application-catalog/pull/1525
 
-It first offered app 1.1. On 2026-12-26 it was updated to 1.2, and the catalog's own check (`tools/bundle.py`) passed. It needs a review, and there were no comments yet that day.
-
-- Its `manifest.yml` points to commit `b8d64f2`, which is app 1.2. It does not follow new releases by itself.
-- The branch is still called `tommfr38/claude_viewer_1.1`, in the fork `tommfr38/flipper-application-catalog`. A branch cannot be renamed without closing the pull request.
-- The check `task-list-completed` stays open until the reviewers tick their own list.
-- To offer a newer version while it is open: change `commit_sha` in that branch, run the catalog's check, and change the title and text. After it is merged, a new version needs a new pull request.
-- The catalog takes the description, changelog and screenshot from that commit too.
-- The app version has the form `major.minor`, and every update needs a higher one.
+- The catalog's `applications/Tools/claude_viewer/manifest.yml` points to commit `b8d64f2`. It does not follow new commits or releases by itself.
+- Checked on 2026-12-29 against `d15d4a9`: the app's code, icon, screenshot and description are the same in both commits. Only the helper, its tests, the changelog and the docs changed after `b8d64f2`. The catalog does not contain the helper, its description links to the repo.
+- The catalog takes the description, changelog and screenshot from that commit too. Its changelog still names `--pair` for Linux instead of `p`. The option still works, so this can wait for the next app version.
+- The reviewer removed the fields from `manifest.yml` that `application.fam` already has. Leave them out next time.
+- For a new app version: open a new pull request that changes `commit_sha`, and run the catalog's check (`tools/bundle.py`) first.
+- The app version has the form `major.minor`, and every update needs a higher one. The next one is 1.3.
 
 ## Steps for a new release
 
@@ -105,7 +103,7 @@ It first offered app 1.1. On 2026-12-26 it was updated to 1.2, and the catalog's
 5. Commit and push. This also publishes the website.
 6. Publish the release with `helper.py` and `claude_viewer.fap`. Keep these names, because the links depend on them.
 7. Check that both `releases/latest/download` links give the new files.
-8. If the app changed, update the app catalog.
+8. If the app changed, open a new pull request for the app catalog, see above.
 
 ## Going public
 
